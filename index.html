@@ -116,8 +116,9 @@ const MAP_IMAGE = {
  *      meta:      "optional text replacing the auto count shown next to the name",
  *      countLabel:"optional popup label for the count (default: the layer name)",
  *      route:     true,                 // optional: join the items, in order, with a dashed line
- *      iconSet:   { base: "./icons/", size: 20, fallback: "dot" }  // optional: adds a "Dots | Game icons" switch;
+ *      iconSet:   { base: "./icons/", size: 20 }  // optional: adds a "Dots | Game icons" switch;
  *                                        // items then need  icon: "file-name-without-.png"  and  type: "Legend label"
+ *                                        // (an item without icon falls back to the layer's style)
  *      items: [ { name, x, y, count, notes, region, source }, … ]  // x,y = image pixels
  *    }
  *  The panel checkbox, totals, markers, popups, search entries and permalink support are

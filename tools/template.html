@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Fallout 76 Interactive Map – Appalachia</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<style>
+  :root { --bg:#14181a; --panel:rgba(18,24,22,.92); --fg:#d8f5c8; --accent:#9be36b; --muted:#8aa489; }
+  html,body { margin:0; height:100%; background:var(--bg); font-family: "Share Tech Mono", ui-monospace, Menlo, Consolas, monospace; color:var(--fg); }
+  #map { position:absolute; inset:0; background:#2b2a24; }
+  .panel { position:absolute; z-index:1000; background:var(--panel); border:1px solid #3d5a3a; border-radius:8px;
+           box-shadow:0 4px 18px rgba(0,0,0,.5); }
+  #side { top:10px; left:56px; width:270px; max-height:calc(100% - 60px); overflow:auto; padding:10px 12px; }
+  #side h1 { font-size:16px; margin:0 0 2px; color:var(--accent); letter-spacing:.5px; }
+  #side .sub { font-size:11px; color:var(--muted); margin-bottom:8px; }
+  #search { width:100%; box-sizing:border-box; padding:6px 8px; background:#0c100e; color:var(--fg);
+            border:1px solid #3d5a3a; border-radius:5px; font:inherit; font-size:13px; }
+  #layerList { margin-top:10px; }
+  .layer-row { display:flex; align-items:center; gap:8px; padding:5px 2px; font-size:13px; cursor:pointer; user-select:none; }
+  .layer-row input { accent-color:var(--accent); cursor:pointer; }
+  .swatch { width:12px; height:12px; border-radius:50%; border:1px solid #000; flex:none; }
+  .layer-row .meta { margin-left:auto; color:var(--muted); font-size:11px; white-space:nowrap; }
+  .layer-desc { font-size:11px; color:var(--muted); margin:-2px 0 4px 22px; }
+  .layer-desc a, .leaflet-popup-content a, #side a { color:var(--accent); }
+  #side .toggle { position:absolute; top:6px; right:8px; background:none; border:none; color:var(--muted); cursor:pointer; font:inherit; }
+  #side.collapsed > :not(.toggle):not(h1) { display:none; }
+  #coords { bottom:56px; right:10px; padding:4px 8px; font-size:12px; }
+  #msg { top:10px; left:50%; transform:translateX(-50%); padding:8px 12px; font-size:13px; display:none; color:#ffd27a; max-width:80%; }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background:#162019; color:var(--fg); }
+  .leaflet-popup-content { font-size:13px; line-height:1.4; margin:10px 14px; }
+  .leaflet-popup-content h3 { margin:0 0 4px; font-size:15px; color:var(--accent); }
+  .leaflet-popup-content .row { color:var(--muted); font-size:12px; }
+  .leaflet-tooltip { background:#162019; color:var(--fg); border-color:#3d5a3a; font-family:inherit; }
+  .leaflet-container a.leaflet-popup-close-button { color:var(--muted); }
+  .leaflet-control-attribution { background:rgba(18,24,22,.8)!important; color:var(--muted)!important; font-size:10px; }
+  .leaflet-control-attribution .wip { color:var(--accent); }
+  .leaflet-control-attribution .disclaimer { opacity:.75; }
+  .leaflet-control-attribution a { color:var(--accent)!important; }
+  .leaflet-bar a { background:#162019; color:var(--fg); border-bottom-color:#3d5a3a; }
+  .leaflet-bar a:hover { background:#24352a; }
+  .badge-icon { display:flex; align-items:center; justify-content:center; border-radius:50%;
+                color:#fff; font:bold 12px/1 Arial,sans-serif; border:2px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.7); }
+  .style-switch { display:inline-flex; margin-left:4px; border:1px solid #3d5a3a; border-radius:4px; overflow:hidden; flex:none; }
+  .style-switch button { background:#0c100e; color:var(--muted); border:none; font:inherit; font-size:10px; padding:2px 5px; cursor:pointer; }
+  .style-switch button.on { background:#2c4a2a; color:var(--fg); }
+  .legend { display:none; margin:2px 0 6px 22px; max-height:170px; overflow:auto; font-size:10.5px; color:var(--muted);
+            grid-template-columns:1fr 1fr; gap:2px 6px; }
+  .legend.show { display:grid; }
+  .legend span { display:flex; align-items:center; gap:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .legend img, .game-icon { filter: sepia(.25) drop-shadow(0 0 1.5px rgba(0,0,0,.85)); }
+  .legend img { width:14px; height:14px; flex:none; }
+  .pin-icon { border-radius:50%; border:2px solid #111; box-shadow:0 0 3px rgba(0,0,0,.8); }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="side" class="panel">
+  <button class="toggle" id="collapseBtn" title="Collapse panel">–</button>
+  <h1>FALLOUT 76 · APPALACHIA</h1>
+  <div class="sub">Interactive map · drag to pan, wheel/pinch to zoom</div>
+  <input id="search" list="searchList" placeholder="Search a location…" autocomplete="off">
+  <datalist id="searchList"></datalist>
+  <div id="layerList"></div>
+  <div class="sub" style="margin-top:10px">Click empty map to copy pixel coords (for adding data). The URL hash keeps your active layers &amp; view.</div>
+</div>
+<div id="coords" class="panel">x –, y –</div>
+<div id="msg" class="panel"></div>
+
+<script>
+/* =====================================================================================
+ *  MAP IMAGE CONFIG
+ *  Coordinates everywhere in this file are PIXELS on this image: x → right, y → down,
+ *  origin at the top-left corner (0,0) … (4096,4096).
+ * ===================================================================================== */
+const MAP_IMAGE = {
+  // Tried in order; if one fails to load, the next one is used.
+  // 1st: the copy deployed next to index.html (recommended; no third-party dependency).
+  // 2nd: the original on The Independent Fallout Wiki (works cross-site, but its Cloudflare occasionally throttles).
+  urls: [
+    "./FO76_Map_Burning_Springs_Update.webp",
+    "https://images.fallout.wiki/e/e2/FO76_Map_Burning_Springs_Update.webp"
+  ],
+  width: 4096,
+  height: 4096,
+  credit: 'Map art: Bethesda Softworks (in-game paper map, Burning Springs update), via ' +
+          '<a href="https://fallout.wiki/wiki/File:FO76_Map_Burning_Springs_Update.webp" target="_blank" rel="noopener">The Independent Fallout Wiki</a>. ' +
+          'Locations: <a href="https://fallout.fandom.com/wiki/Fallout_76_world_map" target="_blank" rel="noopener">Nukapedia – Fallout 76 world map</a>. ' +
+          'Spices: <a href="https://fallout.fandom.com/wiki/Spices" target="_blank" rel="noopener">Nukapedia – Spices</a>. ' +
+          'Duct tape: <a href="https://fallout.fandom.com/wiki/Military_grade_duct_tape_(Fallout_76)" target="_blank" rel="noopener">Nukapedia – Military grade duct tape</a>. ' +
+          'Unusual Pipe spawn points: <a href="https://nukesdragons.com/fallout-76/db/world-objects/unusual-pipe" target="_blank" rel="noopener">Nukes &amp; Dragons</a>. ' +
+          'Fast-travel game icons: <a href="https://fallout.fandom.com/wiki/Fallout_76_world_map" target="_blank" rel="noopener">Nukapedia map icons</a> (based on Bethesda\'s map markers). ' +
+          'Pipe run route: <a href="https://www.reddit.com/r/fallout76casual/comments/1ww3p93/the_pipe_run_route/" target="_blank" rel="noopener">&ldquo;The Pipe Run Route&rdquo;, r/fallout76casual</a>.' +
+          '<br><span class="wip">&#9888; Work in progress: this map isn\'t complete yet. ' +
+          'Help expand it or share it: <a href="https://github.com/hanks42/fo76map" target="_blank" rel="noopener">github.com/hanks42/fo76map</a> · ' +
+          '<a href="https://github.com/hanks42/fo76map/issues" target="_blank" rel="noopener">Report an issue or send feedback</a></span>' +
+          '<br><span class="disclaimer">Fallout and Fallout 76 are trademarks or registered trademarks of Bethesda Softworks LLC, a ZeniMax Media company. ' +
+          'Map art &copy; Bethesda Softworks. This is a fan-made project and is not affiliated with or endorsed by Bethesda Softworks.</span>'
+};
+
+/* =====================================================================================
+ *  LAYERS REGISTRY  —  HOW TO ADD A NEW LAYER
+ *  Append one object to LAYERS (copy the "spices" block as a template):
+ *    {
+ *      id:        "short-id",            // used in the URL hash, letters/digits/dashes
+ *      name:      "Shown in the panel",
+ *      color:     "#hex",                // marker colour
+ *      style:     "badge" | "dot",       // badge = circle with the item's count; dot = small circle
+ *      defaultOn: false,                 // visible on first load?
+ *      source:    { label: "Wiki page", url: "https://…" },   // shown in panel & popups
+ *      description: "optional one-liner shown under the checkbox",
+ *      meta:      "optional text replacing the auto count shown next to the name",
+ *      countLabel:"optional popup label for the count (default: the layer name)",
+ *      route:     true,                 // optional: join the items, in order, with a dashed line
+ *      iconSet:   { base: "./icons/", size: 20 }  // optional: adds a "Dots | Game icons" switch;
+ *                                        // items then need  icon: "file-name-without-.png"  and  type: "Legend label"
+ *                                        // (an item without icon falls back to the layer's style)
+ *      items: [ { name, x, y, count, notes, region, source }, … ]  // x,y = image pixels
+ *    }
+ *  The panel checkbox, totals, markers, popups, search entries and permalink support are
+ *  all generated automatically. Use the coordinate readout (bottom right; click to copy)
+ *  to find x,y for new items, or reuse the x,y of a fast-travel location below.
+ * ===================================================================================== */
+
+/* ---------- DATA: Fast travel / map-marker locations (Nukapedia "Fallout 76 world map") ---------- */
+const FAST_TRAVEL = __FT__;
+
+/* ---------- DATA: Spices (ONLY from https://fallout.fandom.com/wiki/Spices, "Locations") ---------- */
+const SPICES = __SPICES__;
+
+/* ---------- DATA: Military grade duct tape (ONLY from https://fallout.fandom.com/wiki/Military_grade_duct_tape_(Fallout_76), "Locations") ---------- */
+const DUCT_TAPE = __DUCTTAPE__;
+
+/* ---------- DATA: Unusual Pipe random-encounter spawn points (ONLY from https://nukesdragons.com/fallout-76/db/world-objects/unusual-pipe) ----------
+ * One item per spawn point (69 points at 63 locations). N&D game-unit positions converted with their map bounds
+ * (nw -290816,290816 / se 290816,-290816 → 0..4096 px); their base map is the same image as ours. */
+const UNUSUAL_PIPE = __PIPE__;
+
+/* ---------- DATA: "The Pipe Run Route" (https://www.reddit.com/r/fallout76casual/comments/1ww3p93/the_pipe_run_route/) ----------
+ * Stops in the post's order, each on the matching Unusual Pipe spawn point above (or the fast-travel marker, noted). */
+const PIPE_ROUTE = __ROUTE__;
+
+const LAYERS = [
+  {
+    id: "fasttravel",
+    name: "Fast travel locations",
+    color: "#f2c94c",
+    style: "dot",
+    defaultOn: true,
+    source: { label: "Nukapedia: Fallout 76 world map", url: "https://fallout.fandom.com/wiki/Fallout_76_world_map" },
+    description: "Map markers (every discovered map marker is a fast-travel point).",
+    iconSet: { base: "./icons/", size: 20 },
+    items: FAST_TRAVEL
+  },
+  {
+    id: "spices",
+    name: "Spices",
+    color: "#e2572b",
+    style: "badge",
+    defaultOn: false,
+    source: { label: "Nukapedia: Spices", url: "https://fallout.fandom.com/wiki/Spices" },
+    description: "Number = spices at that spot. Also may be sold by Grandma Junko.",
+    items: SPICES
+  },
+  {
+    id: "ducttape",
+    name: "Military grade duct tape",
+    color: "#2f7fd6",
+    style: "badge",
+    defaultOn: false,
+    source: { label: "Nukapedia: Military grade duct tape (Fallout 76)", url: "https://fallout.fandom.com/wiki/Military_grade_duct_tape_(Fallout_76)" },
+    description: "Number = rolls at that spot. Scraps to 4 adhesive + 2 ballistic fiber.",
+    items: DUCT_TAPE
+  },
+  {
+    id: "unusualpipe",
+    name: "Unusual Pipe (The Pipe)",
+    color: "#9b7fd4",
+    style: "dot",
+    defaultOn: false,
+    meta: "69 spawn pts · 63 loc",
+    source: { label: "Nukes & Dragons: Unusual Pipe", url: "https://nukesdragons.com/fallout-76/db/world-objects/unusual-pipe" },
+    description: "Random-encounter spawn points. Every 10–30 min each node rolls one of its region's object encounters; the Unusual Pipe is ~2% per roll. Sniff the smoking pipe for a chance at The Pipe (players report ~20–30 sniffs).",
+    items: UNUSUAL_PIPE
+  },
+  {
+    id: "piperoute",
+    name: "Pipe Run Route",
+    color: "#c46ad8",
+    style: "badge",
+    route: true,
+    countLabel: "Stop",
+    defaultOn: false,
+    meta: "12 stops · 14 spawns",
+    source: { label: "Reddit r/fallout76casual: The Pipe Run Route", url: "https://www.reddit.com/r/fallout76casual/comments/1ww3p93/the_pipe_run_route/" },
+    description: "Western Unusual Pipe farming loop, under 10 min once practised. Step 1: join a private world. Step 2: run the stops in order (the pipe can show up more than once per world). Step 3: quit to the main menu, start creating a custom world, back out before it finishes, then rejoin your private world; it is now reset, so run it again.",
+    items: PIPE_ROUTE
+  }
+  // , { id: "next-layer", name: "…", color: "#…", style: "badge", defaultOn: false, source: {…}, items: [ … ] }
+];
+
+/* =====================================================================================
+ *  APP CODE (no edits needed to add layers)
+ * ===================================================================================== */
+(function () {
+  const W = MAP_IMAGE.width, H = MAP_IMAGE.height;
+  const toLL = (x, y) => L.latLng(H - y, x);           // image px → Leaflet CRS.Simple
+  const toXY = (ll) => ({ x: ll.lng, y: H - ll.lat });
+  const bounds = L.latLngBounds([0, 0], [H, W]);
+  const fitAll = () => map.fitBounds(bounds, { paddingTopLeft: [window.innerWidth > 700 ? 300 : 0, 0] });
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  const wikiUrl = (t) => "https://fallout.fandom.com/wiki/" + encodeURIComponent(String(t).replace(/ /g, "_")).replace(/%23/g, "#");
+
+  const map = L.map("map", {
+    crs: L.CRS.Simple, minZoom: -3, maxZoom: 2, zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 90,
+    maxBounds: bounds.pad(0.25), maxBoundsViscosity: 0.8, attributionControl: true, preferCanvas: true
+  });
+  map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+
+  // ---- base image (with fallbacks) ----
+  let urlIdx = 0;
+  const overlay = L.imageOverlay(MAP_IMAGE.urls[0], bounds, { attribution: MAP_IMAGE.credit }).addTo(map);
+  overlay.on("load", () => { document.body.dataset.mapLoaded = "1"; });
+  overlay.on("error", () => {
+    urlIdx++;
+    if (urlIdx < MAP_IMAGE.urls.length) overlay.setUrl(MAP_IMAGE.urls[urlIdx]);
+    else showMsg("Couldn't load the map image. Markers still work; see MAP_IMAGE in the source to self-host the image.");
+  });
+
+  function showMsg(t) { const m = document.getElementById("msg"); m.textContent = t; m.style.display = "block"; }
+
+  // ---- fit button ----
+  const Fit = L.Control.extend({
+    options: { position: "topleft" },
+    onAdd() {
+      const d = L.DomUtil.create("div", "leaflet-bar");
+      const a = L.DomUtil.create("a", "", d); a.href = "#"; a.title = "Fit whole map"; a.innerHTML = "&#x26F6;";
+      a.setAttribute("role", "button");
+      L.DomEvent.on(a, "click", (e) => { L.DomEvent.preventDefault(e); L.DomEvent.stopPropagation(e); fitAll(); });
+      return d;
+    }
+  });
+  new Fit().addTo(map);
+
+  // ---- build layers from registry ----
+  const groups = {}, index = [];
+  function popupHtml(layer, it) {
+    const src = it.source || layer.source;
+    return `<h3>${esc(it.name)}</h3>` +
+      (it.region ? `<div class="row">Region: ${esc(it.region)}${it.regionGuess ? " (approx.)" : ""}</div>` : "") +
+      (it.type ? `<div class="row">Type: ${esc(it.type)}</div>` : "") +
+      (it.posApprox ? `<div class="row">Position approximate</div>` : "") +
+      (it.count != null ? `<div><b>${esc(layer.countLabel || layer.name)}: ${esc(it.count)}</b></div>` : "") +
+      (it.notes ? `<div style="margin-top:4px">${esc(it.notes)}</div>` : "") +
+      `<div class="row" style="margin-top:6px">` +
+        (it.wiki ? `<a href="${wikiUrl(it.wiki)}" target="_blank" rel="noopener">Wiki page</a> · ` : "") +
+        (src ? `Source: <a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.label)}</a>` : "") +
+        ` · <span title="image pixel coordinates">x ${Math.round(it.x)}, y ${Math.round(it.y)}</span></div>`;
+  }
+  const iconMode = {};   // layer id -> true when showing game icons
+  function makeMarker(layer, it) {
+    const ll = toLL(it.x, it.y);
+    let m;
+    if (layer.iconSet && iconMode[layer.id] && it.icon) {
+      const s = layer.iconSet.size || 20;
+      m = L.marker(ll, { icon: L.icon({ iconUrl: layer.iconSet.base + it.icon + ".png", iconSize: [s, s], iconAnchor: [s/2, s/2], className: "game-icon" }),
+            riseOnHover: true, title: "" });
+    } else if (layer.style === "badge") {
+      const n = it.count ?? "";
+      const s = 20 + Math.min(4, Number(n) || 0) * 3;
+      m = L.marker(ll, { icon: L.divIcon({ className: "", iconSize: [s, s], iconAnchor: [s/2, s/2],
+            html: `<div class="badge-icon" style="width:${s-4}px;height:${s-4}px;background:${layer.color}">${esc(n)}</div>` }),
+            riseOnHover: true, zIndexOffset: 1000, title: "" });
+    } else {
+      m = L.circleMarker(ll, { radius: 5, color: "#111", weight: 1.5, fillColor: layer.color, fillOpacity: 0.95 });
+    }
+    m.bindTooltip(esc(it.name) + (it.count != null ? ` (${esc(it.count)})` : ""), { direction: "top", offset: [0, -6] });
+    m.bindPopup(popupHtml(layer, it), { maxWidth: 300 });
+    it._mk = m;
+    return m;
+  }
+  const listEl = document.getElementById("layerList");
+  LAYERS.forEach((layer) => {
+    const g = L.layerGroup(); groups[layer.id] = g;
+    if (layer.iconSet) { try { iconMode[layer.id] = localStorage.getItem("fo76map.icons." + layer.id) === "1"; } catch (e) {} }
+    if (layer.route) g.addLayer(L.polyline(layer.items.map((it) => toLL(it.x, it.y)),
+      { color: layer.color, weight: 3, opacity: 0.9, dashArray: "8 8", interactive: false }));
+    layer.items.forEach((it) => {
+      const mk = makeMarker(layer, it); g.addLayer(mk);
+      index.push({ label: `${it.name} — ${layer.name}`, layer, it });
+    });
+    const total = layer.items.reduce((s, it) => s + (Number(it.count) || 0), 0);
+    const meta = layer.meta || (layer.items.length + " loc" + (total ? ` · ${total} total` : ""));
+    const row = document.createElement("label"); row.className = "layer-row";
+    row.innerHTML = `<input type="checkbox" data-layer="${esc(layer.id)}"><span class="swatch" style="background:${layer.color}"></span>` +
+                    `<span>${esc(layer.name)}</span><span class="meta">${meta}</span>`;
+    listEl.appendChild(row);
+    if (layer.iconSet) {
+      const sw = document.createElement("span"); sw.className = "style-switch"; sw.dataset.switch = layer.id;
+      sw.innerHTML = `<button type="button" data-mode="dots" title="Show as dots">Dots</button><button type="button" data-mode="icons" title="Show the game's map icons">Game icons</button>`;
+      row.insertBefore(sw, row.querySelector(".meta"));
+      sw.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; e.preventDefault(); e.stopPropagation();
+        setIconMode(layer.id, b.dataset.mode === "icons"); writeHash(); });
+      const lg = document.createElement("div"); lg.className = "legend"; lg.dataset.legend = layer.id;
+      const types = new Map(); layer.items.forEach((it) => { if (it.icon && !types.has(it.type)) types.set(it.type, it.icon); });
+      lg.innerHTML = [...types].sort((a, b) => String(a[0]).localeCompare(String(b[0])))
+        .map(([ty, ic]) => `<span title="${esc(ty)}"><img src="${esc(layer.iconSet.base + ic)}.png" alt="" loading="lazy">${esc(ty)}</span>`).join("");
+      listEl.appendChild(lg);
+    }
+    if (layer.description || layer.source) {
+      const d = document.createElement("div"); d.className = "layer-desc";
+      d.innerHTML = esc(layer.description || "") + (layer.source ? ` <a href="${esc(layer.source.url)}" target="_blank" rel="noopener">[source]</a>` : "");
+      listEl.appendChild(d);
+    }
+    row.querySelector("input").addEventListener("change", (e) => { setLayer(layer.id, e.target.checked); writeHash(); });
+  });
+  function setIconMode(id, icons) {
+    const layer = LAYERS.find((l) => l.id === id); if (!layer || !layer.iconSet) return;
+    iconMode[id] = !!icons;
+    try { localStorage.setItem("fo76map.icons." + id, icons ? "1" : "0"); } catch (e) {}
+    const g = groups[id]; g.clearLayers();
+    layer.items.forEach((it) => g.addLayer(makeMarker(layer, it)));
+    const sw = listEl.querySelector(`[data-switch="${id}"]`);
+    if (sw) sw.querySelectorAll("button").forEach((b) => b.classList.toggle("on", (b.dataset.mode === "icons") === !!icons));
+    const lg = listEl.querySelector(`[data-legend="${id}"]`); if (lg) lg.classList.toggle("show", !!icons && map.hasLayer(g));
+  }
+  function setLayer(id, on) {
+    const g = groups[id]; if (!g) return;
+    if (on) g.addTo(map); else map.removeLayer(g);
+    const cb = listEl.querySelector(`input[data-layer="${id}"]`); if (cb) cb.checked = on;
+    const lg = listEl.querySelector(`[data-legend="${id}"]`); if (lg) lg.classList.toggle("show", on && !!iconMode[id]);
+  }
+
+  // ---- search ----
+  const dl = document.getElementById("searchList");
+  index.slice().sort((a, b) => a.label.localeCompare(b.label)).forEach((e) => {
+    const o = document.createElement("option"); o.value = e.label; dl.appendChild(o);
+  });
+  const search = document.getElementById("search");
+  function go(q) {
+    q = q.trim().toLowerCase(); if (!q) return;
+    const hit = index.find((e) => e.label.toLowerCase() === q) ||
+                index.find((e) => e.it.name.toLowerCase() === q) ||
+                index.find((e) => e.it.name.toLowerCase().startsWith(q)) ||
+                index.find((e) => e.label.toLowerCase().includes(q));
+    if (!hit) { search.style.borderColor = "#c44"; return; }
+    search.style.borderColor = "";
+    setLayer(hit.layer.id, true); writeHash();
+    map.flyTo(toLL(hit.it.x, hit.it.y), Math.max(map.getZoom(), 0.5), { duration: 0.8 });
+    map.once("moveend", () => hit.it._mk && hit.it._mk.openPopup());
+  }
+  search.addEventListener("change", () => go(search.value));
+  search.addEventListener("keydown", (e) => { if (e.key === "Enter") go(search.value); });
+
+  // ---- coordinate readout ----
+  const coordsEl = document.getElementById("coords");
+  map.on("mousemove", (e) => { const p = toXY(e.latlng); coordsEl.textContent = `x ${Math.round(p.x)}, y ${Math.round(p.y)}`; });
+  map.on("click", (e) => {
+    const p = toXY(e.latlng), t = `x: ${Math.round(p.x)}, y: ${Math.round(p.y)}`;
+    coordsEl.textContent = t + "  (copied)";
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).catch(() => {});
+  });
+
+  // ---- permalink: #layers=a,b&z=0&x=..&y=.. ----
+  let writing = false;
+  function writeHash() {
+    const on = LAYERS.filter((l) => map.hasLayer(groups[l.id])).map((l) => l.id);
+    const c = toXY(map.getCenter());
+    const ic = LAYERS.filter((l) => l.iconSet && iconMode[l.id]).map((l) => l.id);
+    const h = `#layers=${on.join(",")}${ic.length ? "&icons=" + ic.join(",") : ""}&z=${map.getZoom()}&x=${Math.round(c.x)}&y=${Math.round(c.y)}`;
+    writing = true; history.replaceState(null, "", h); writing = false;
+  }
+  function readHash() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    const want = p.has("layers") ? p.get("layers").split(",").filter(Boolean) : LAYERS.filter((l) => l.defaultOn).map((l) => l.id);
+    if (p.has("layers")) { const ic = (p.get("icons") || "").split(","); LAYERS.forEach((l) => { if (l.iconSet) iconMode[l.id] = ic.includes(l.id); }); }
+    LAYERS.forEach((l) => { if (l.iconSet) setIconMode(l.id, !!iconMode[l.id]); });
+    LAYERS.forEach((l) => setLayer(l.id, want.includes(l.id)));
+    if (p.has("z") && p.has("x") && p.has("y")) map.setView(toLL(+p.get("x"), +p.get("y")), +p.get("z"));
+    else fitAll();
+  }
+  readHash();
+  map.on("moveend", writeHash);
+  window.addEventListener("hashchange", () => { if (!writing) readHash(); });
+
+  // ---- panel collapse ----
+  const side = document.getElementById("side"), cbtn = document.getElementById("collapseBtn");
+  cbtn.addEventListener("click", () => { side.classList.toggle("collapsed"); cbtn.textContent = side.classList.contains("collapsed") ? "+" : "–"; });
+  L.DomEvent.disableClickPropagation(side); L.DomEvent.disableScrollPropagation(side);
+
+  window.FO76MAP = { map, LAYERS, groups, setLayer, setIconMode, iconMode, toLL, toXY };   // handy for console debugging
+})();
+</script>
+</body>
+</html>
