@@ -10,7 +10,7 @@ Exits non-zero on any failed check. Update EXPECT when you add or change a layer
 import functools, http.server, os, socketserver, sys, threading
 from playwright.sync_api import sync_playwright
 
-EXPECT = {"fasttravel": 428, "spices": 27, "ducttape": 10, "unusualpipe": 69, "piperoute": 15}  # piperoute = 14 badges + 1 line
+EXPECT = {"fasttravel": 428, "spices": 27, "ducttape": 10, "unusualpipe": 69, "piperoute": 15, "prickeye": 40}  # piperoute = 14 badges + 1 line
 DEFAULT_ON = ["fasttravel"]
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 args = [a for a in sys.argv[1:]]
@@ -50,7 +50,7 @@ with sync_playwright() as p:
         pg.click(cb); pg.wait_for_timeout(250); a = lid in on()
         pg.click(cb); pg.wait_for_timeout(250); c = lid in on()
         check(a != was and c == was, f"toggle {lid}")
-    for lid in ["spices", "ducttape", "unusualpipe", "piperoute"]:
+    for lid in ["spices", "ducttape", "unusualpipe", "piperoute", "prickeye"]:
         pg.click(f'input[data-layer="{lid}"]'); pg.wait_for_timeout(400)
         if shots: pg.screenshot(path=os.path.join(shots, f"{lid}.png"))
         pg.click(f'input[data-layer="{lid}"]'); pg.wait_for_timeout(200)

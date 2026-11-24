@@ -94,6 +94,8 @@ const MAP_IMAGE = {
           'Duct tape: <a href="https://fallout.fandom.com/wiki/Military_grade_duct_tape_(Fallout_76)" target="_blank" rel="noopener">Nukapedia – Military grade duct tape</a>. ' +
           'Unusual Pipe spawn points: <a href="https://nukesdragons.com/fallout-76/db/world-objects/unusual-pipe" target="_blank" rel="noopener">Nukes &amp; Dragons</a>. ' +
           'Fast-travel game icons: <a href="https://fallout.fandom.com/wiki/Fallout_76_world_map" target="_blank" rel="noopener">Nukapedia map icons</a> (based on Bethesda\'s map markers). ' +
+          'Prickeye plants: <a href="https://nukesdragons.com/fallout-76/db/flora/prickeye-plant" target="_blank" rel="noopener">Nukes &amp; Dragons</a> / ' +
+          '<a href="https://fallout.fandom.com/wiki/Prickeye_plant" target="_blank" rel="noopener">Nukapedia – Prickeye plant</a>. ' +
           'Pipe run route: <a href="https://www.reddit.com/r/fallout76casual/comments/1ww3p93/the_pipe_run_route/" target="_blank" rel="noopener">&ldquo;The Pipe Run Route&rdquo;, r/fallout76casual</a>.' +
           '<br><span class="wip">&#9888; Work in progress: this map isn\'t complete yet. ' +
           'Help expand it or share it: <a href="https://github.com/hanks42/fo76map" target="_blank" rel="noopener">github.com/hanks42/fo76map</a> · ' +
@@ -697,6 +699,51 @@ const PIPE_ROUTE = [
   {"name": "Stop 12b: Darling Sisters' Lab (spawn 2)", "count": "12b", "x": 898.0, "y": 905.7, "notes": "Directions (from the fast-travel point): From spawn 1 head west to the road, turn right (N), pass 3 electric poles; it is to the right of the 45 MPH sign. — Placed on the N&D Unusual Pipe spawn point near Darling Sister's Lab."}
 ];
 
+/* ---------- DATA: Prickeye plants (positions ONLY from https://nukesdragons.com/fallout-76/db/flora/prickeye-plant,
+ *            cross-checked with https://fallout.fandom.com/wiki/Prickeye_plant). One badge per plant cluster; number = plants. */
+const PRICKEYE = [
+  {"name": "Prickeye plant near Dino Peaks Mini Golf (spot 1 of 3)", "x": 578.3, "y": 1142.4, "count": 1, "notes": "1 fixed plant here (nearest location: Dino Peaks Mini Golf). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Dino Peaks Mini Golf"},
+  {"name": "Prickeye plant near Dino Peaks Mini Golf (spot 2 of 3)", "x": 586.0, "y": 1098.7, "count": 1, "notes": "1 fixed plant here (nearest location: Dino Peaks Mini Golf). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Dino Peaks Mini Golf"},
+  {"name": "Prickeye plant near Dino Peaks Mini Golf (spot 3 of 3)", "x": 658.6, "y": 1079.0, "count": 1, "notes": "1 fixed plant here (nearest location: Dino Peaks Mini Golf). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Dino Peaks Mini Golf"},
+  {"name": "Prickeye plant near Fort Steuben (spot 1 of 2)", "x": 601.5, "y": 1747.3, "count": 1, "notes": "1 fixed plant here (nearest location: Fort Steuben). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Fort Steuben"},
+  {"name": "Prickeye plant near Fort Steuben (spot 2 of 2)", "x": 606.5, "y": 1739.5, "count": 1, "notes": "1 fixed plant here (nearest location: Fort Steuben). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Fort Steuben"},
+  {"name": "Prickeye plant near Highway Town", "x": 356.5, "y": 1391.7, "count": 1, "notes": "1 fixed plant here (nearest location: Highway Town). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Highway Town"},
+  {"name": "Prickeye plant near Honey Well Apiary", "x": 366.3, "y": 1443.8, "count": 1, "notes": "1 fixed plant here (nearest location: Honey Well Apiary). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Honey well apiary"},
+  {"name": "Prickeye plant near Railroad Service Yard", "x": 319.1, "y": 1988.1, "count": 1, "notes": "1 fixed plant here (nearest location: Railroad Service Yard). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Railroad service yard"},
+  {"name": "Prickeye plant near Sand Fork Lumber", "x": 525.6, "y": 2089.6, "count": 1, "notes": "1 fixed plant at Sand Fork Lumber. The source lists these by location only, so the marker sits on the location itself.", "region": "Burning Springs", "posApprox": true, "wiki": "Sand Fork Lumber"},
+  {"name": "Prickeye plant near The Chop Shop", "x": 488.1, "y": 1458.6, "count": 1, "notes": "1 fixed plant here (nearest location: The Chop Shop). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "The Chop Shop (Burning Springs)"},
+  {"name": "Prickeye plant near Tycoon Lake", "x": 695.9, "y": 1987.4, "count": 1, "notes": "1 fixed plant here (nearest location: Tycoon Lake). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Tycoon Lake"},
+  {"name": "Prickeye plants near Albany", "x": 475.8, "y": 1630.9, "count": 2, "notes": "2 fixed plants at Albany. The source lists these by location only, so the marker sits on the location itself.", "region": "Burning Springs", "posApprox": true, "wiki": "Albany"},
+  {"name": "Prickeye plants near Ash Cave", "x": 165.6, "y": 1255.0, "count": 3, "notes": "3 fixed plants here, spread over about 3 m (nearest location: Ash Cave). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Ash Cave"},
+  {"name": "Prickeye plants near Athens (spot 1 of 3)", "x": 295.2, "y": 964.2, "count": 5, "notes": "5 fixed plants here, spread over about 7 m (nearest location: Athens). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Athens"},
+  {"name": "Prickeye plants near Athens (spot 2 of 3)", "x": 321.2, "y": 1010.7, "count": 2, "notes": "2 fixed plants here (nearest location: Athens). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Athens"},
+  {"name": "Prickeye plants near Athens (spot 3 of 3)", "x": 405.0, "y": 781.8, "count": 3, "notes": "3 fixed plants here, spread over about 9 m (nearest location: Athens). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Athens"},
+  {"name": "Prickeye plants near Checkpoint Canyon", "x": 661.4, "y": 1379.7, "count": 3, "notes": "3 fixed plants here, spread over about 1 m (nearest location: Checkpoint Canyon). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Checkpoint Canyon"},
+  {"name": "Prickeye plants near Dino Peaks Mini Golf (spot 1 of 3)", "x": 466.3, "y": 978.3, "count": 2, "notes": "2 fixed plants here, spread over about 7 m (nearest location: Dino Peaks Mini Golf). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Dino Peaks Mini Golf"},
+  {"name": "Prickeye plants near Dino Peaks Mini Golf (spot 2 of 3)", "x": 561.4, "y": 862.1, "count": 3, "notes": "3 fixed plants here, spread over about 4 m (nearest location: Dino Peaks Mini Golf). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Dino Peaks Mini Golf"},
+  {"name": "Prickeye plants near Dino Peaks Mini Golf (spot 3 of 3)", "x": 586.0, "y": 941.7, "count": 3, "notes": "3 fixed plants here, spread over about 9 m (nearest location: Dino Peaks Mini Golf). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Dino Peaks Mini Golf"},
+  {"name": "Prickeye plants near Fort Steuben", "x": 460.0, "y": 1802.2, "count": 2, "notes": "2 fixed plants here, spread over about 4 m (nearest location: Fort Steuben). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Fort Steuben"},
+  {"name": "Prickeye plants near Hamley Run Camp", "x": 194.0, "y": 854.1, "count": 2, "notes": "2 fixed plants at Hamley Run Camp. The source lists these by location only, so the marker sits on the location itself.", "region": "Burning Springs", "posApprox": true, "wiki": "Hamley Run camp"},
+  {"name": "Prickeye plants near Hocking Hills Station (spot 1 of 3)", "x": 160.7, "y": 1404.3, "count": 3, "notes": "3 fixed plants here, spread over about 9 m (nearest location: Hocking Hills Station). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Hocking Hills Station"},
+  {"name": "Prickeye plants near Hocking Hills Station (spot 2 of 3)", "x": 223.4, "y": 1406.5, "count": 3, "notes": "3 fixed plants here, spread over about 7 m (nearest location: Hocking Hills Station). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Hocking Hills Station"},
+  {"name": "Prickeye plants near Hocking Hills Station (spot 3 of 3)", "x": 314.9, "y": 1493.8, "count": 3, "notes": "3 fixed plants here, spread over about 4 m (nearest location: Hocking Hills Station). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Hocking Hills Station"},
+  {"name": "Prickeye plants near Honey Well Apiary (spot 1 of 2)", "x": 378.3, "y": 1476.9, "count": 3, "notes": "3 fixed plants here, spread over about 3 m (nearest location: Honey Well Apiary). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Honey well apiary"},
+  {"name": "Prickeye plants near Honey Well Apiary (spot 2 of 2)", "x": 507.9, "y": 1379.0, "count": 3, "notes": "3 fixed plants here, spread over about 7 m (nearest location: Honey Well Apiary). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Honey well apiary"},
+  {"name": "Prickeye plants near Meadow Breeze Storage Depot", "x": 311.4, "y": 1986.0, "count": 2, "notes": "2 fixed plants here, spread over about 4 m (nearest location: Meadow Breeze Storage Depot). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Meadow Breeze Storage Depot"},
+  {"name": "Prickeye plants near Shade Hill Church", "x": 286.7, "y": 1086.0, "count": 3, "notes": "3 fixed plants here, spread over about 21 m (nearest location: Shade Hill Church). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Shade Hill Church"},
+  {"name": "Prickeye plants near Starlight Drive-in", "x": 698.0, "y": 1288.1, "count": 3, "notes": "3 fixed plants here, spread over about 6 m (nearest location: Starlight Drive-in). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Starlight Drive-in (Burning Springs)"},
+  {"name": "Prickeye plants near Super Duper Mart (spot 1 of 2)", "x": 408.6, "y": 1236.7, "count": 3, "notes": "3 fixed plants here, spread over about 4 m (nearest location: Super Duper Mart). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Super Duper Mart (Burning Springs)"},
+  {"name": "Prickeye plants near Super Duper Mart (spot 2 of 2)", "x": 464.2, "y": 1054.3, "count": 3, "notes": "3 fixed plants here, spread over about 13 m (nearest location: Super Duper Mart). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Super Duper Mart (Burning Springs)"},
+  {"name": "Prickeye plants near The Chop Shop (spot 1 of 2)", "x": 440.3, "y": 1519.8, "count": 3, "notes": "3 fixed plants here, spread over about 3 m (nearest location: The Chop Shop). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "The Chop Shop (Burning Springs)"},
+  {"name": "Prickeye plants near The Chop Shop (spot 2 of 2)", "x": 574.1, "y": 1481.8, "count": 3, "notes": "3 fixed plants here, spread over about 4 m (nearest location: The Chop Shop). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "The Chop Shop (Burning Springs)"},
+  {"name": "Prickeye plants near Tycoon Lake (spot 1 of 3)", "x": 645.3, "y": 2011.8, "count": 16, "notes": "16 fixed plants at Tycoon Lake. The source lists these by location only, so the marker sits on the location itself.", "region": "Burning Springs", "posApprox": true, "wiki": "Tycoon Lake"},
+  {"name": "Prickeye plants near Tycoon Lake (spot 2 of 3)", "x": 667.7, "y": 2058.6, "count": 2, "notes": "2 fixed plants here, spread over about 13 m (nearest location: Tycoon Lake). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Tycoon Lake"},
+  {"name": "Prickeye plants near Tycoon Lake (spot 3 of 3)", "x": 674.1, "y": 2027.6, "count": 3, "notes": "3 fixed plants here, spread over about 19 m (nearest location: Tycoon Lake). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Tycoon Lake"},
+  {"name": "Prickeye plants near Westbrook Horse Ranch (spot 1 of 2)", "x": 529.7, "y": 1619.8, "count": 4, "notes": "4 fixed plants here, spread over about 10 m (nearest location: Westbrook Horse Ranch). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Westbrook horse ranch"},
+  {"name": "Prickeye plants near Westbrook Horse Ranch (spot 2 of 2)", "x": 594.5, "y": 1686.7, "count": 3, "notes": "3 fixed plants here, spread over about 20 m (nearest location: Westbrook Horse Ranch). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "Westbrook horse ranch"},
+  {"name": "Prickeye plants near World of Corn", "x": 398.7, "y": 1764.2, "count": 3, "notes": "3 fixed plants here, spread over about 16 m (nearest location: World of Corn). Harvest for Prickeye; often next to radhog nests.", "region": "Burning Springs", "wiki": "World of Corn"}
+];
+
 const LAYERS = [
   {
     id: "fasttravel",
@@ -752,6 +799,18 @@ const LAYERS = [
     source: { label: "Reddit r/fallout76casual: The Pipe Run Route", url: "https://www.reddit.com/r/fallout76casual/comments/1ww3p93/the_pipe_run_route/" },
     description: "Western Unusual Pipe farming loop, under 10 min once practised. Step 1: join a private world. Step 2: run the stops in order (the pipe can show up more than once per world). Step 3: quit to the main menu, start creating a custom world, back out before it finishes, then rejoin your private world; it is now reset, so run it again.",
     items: PIPE_ROUTE
+  },
+  {
+    id: "prickeye",
+    name: "Prickeye plants",
+    color: "#2fa37a",
+    style: "badge",
+    countLabel: "Plants",
+    defaultOn: false,
+    meta: "107 plants · 20 loc",
+    source: { label: "Nukes & Dragons: Prickeye Plant", url: "https://nukesdragons.com/fallout-76/db/flora/prickeye-plant" },
+    description: "Burning Springs only. Number = fixed plants in that cluster; harvest for Prickeye (often by radhog nests).",
+    items: PRICKEYE
   }
   // , { id: "next-layer", name: "…", color: "#…", style: "badge", defaultOn: false, source: {…}, items: [ … ] }
 ];

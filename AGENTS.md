@@ -42,7 +42,7 @@ User-facing overview: [README.md](README.md). Live site: https://hanks42.github.
 1. `<style>`: theme variables in `:root` (dark green Pip-Boy-like panel).
 2. `MAP_IMAGE` config: `urls`, `width`, `height`, `credit` (the footer HTML).
 3. The registry documentation comment.
-4. Data constants filled in by the build: `FAST_TRAVEL = __FT__`, `SPICES = __SPICES__`, `DUCT_TAPE = __DUCTTAPE__`, `UNUSUAL_PIPE = __PIPE__`, `PIPE_ROUTE = __ROUTE__`.
+4. Data constants filled in by the build: `FAST_TRAVEL = __FT__`, `SPICES = __SPICES__`, `DUCT_TAPE = __DUCTTAPE__`, `UNUSUAL_PIPE = __PIPE__`, `PIPE_ROUTE = __ROUTE__`, `PRICKEYE = __PRICKEYE__`.
 5. `const LAYERS = [ … ]`: the registry (section 3).
 6. The app IIFE, which you don't need to edit to add a normal layer. It contains map setup, image fallback, `popupHtml`, `makeMarker`, the panel/legend/switch builder, `setIconMode`, `setLayer`, search, the coordinate readout, and the hash read/write.
 
@@ -122,6 +122,7 @@ All positions in the page are **pixels on the 4096 × 4096 image**: x points rig
 - Nukes & Dragons (N&D) pages are backed by a public bundle: `https://data.nukesdragons.com/db/fallout-76/map.bundle.json`. It has `maps.appalachia` (bounds), `mapPlaces` (named locations in game units), `mapRegions`, and `mapPlacements["<collection>/<slug>"]`:
   - `spots: [[placeIndex, count, chanceCount, chance], …]`: at a named place's position;
   - `areas: [[gameX, gameY, ?, ?, chanceCount, chance, nearestPlaceIndex], …]`: free positions.
+  - For **flora** (and other fixed objects) the fields mean: `spots: [placeIndex, count, 0, 0]` (count fixed at a place, no exact position, so mark it `posApprox`) and `areas: [gameX, gameY, radiusInGameUnits, count, 0, 0, nearestPlaceIndex]` (a cluster of `count` objects around an exact centre; 1 game unit ≈ 1.43 cm). See `tools/prickeye_data.py`, a good template for any N&D flora/object layer.
 - **N&D's map image is pixel-identical to ours** (verified by image registration: zero offset). So game units convert exactly using the bundle's own bounds `nw = (-290816, 290816)`, `se = (290816, -290816)`:
   `px = (gameX + 290816) / 581632 × 4096`, `py = (290816 − gameY) / 581632 × 4096`.
   See `build()` in `tools/pipe_data.py`.
@@ -161,6 +162,7 @@ All positions in the page are **pixels on the 4096 × 4096 image**: x points rig
 | Spices (`spices`) | `spices_data.py` | **Only** https://fallout.fandom.com/wiki/Spices | 27 locations / 55 spices, placed on the matching fast-travel marker. **Open issue:** at full zoom-out the "The Brown House (Rapidan Camp)" badge (nudged +45,−35 from Rapidan Camp) overlaps the "Rapidan Camp – Prime Minister's Cabin" badge. |
 | Military grade duct tape (`ducttape`) | `ducttape_data.py` | https://fallout.fandom.com/wiki/Military_grade_duct_tape_(Fallout_76) | 10 locations / 17 rolls. **Firebase Hancock** counts 3, but the wiki's extra generic "one can be found at Firebase Hancock" line may duplicate one of the two specific ones, so the true total may be 16. **The Whitespring service entrance** has no marker of its own; it's placed 35 px right of the Whitespring Resort marker. |
 | Unusual Pipe (`unusualpipe`) | `pipe_data.py` + `data/nd_subset.json` | https://nukesdragons.com/fallout-76/db/world-objects/unusual-pipe | 69 random-encounter spawn points (3 "spots" at a named place + 66 free positions) at 63 locations, each a 2% share of its region's object encounters. Exact positions (section 4). The 3 spot entries (Giant Teapot, Hornwright Air Purifier Site #01, Sparse Sundew Grove) sit on the place marker, so the in-world spot may be a short walk away. There are no Burning Springs spawns in the data. |
+| Prickeye plants (`prickeye`) | `prickeye_data.py` + `data/nd_subset.json` | Positions: https://nukesdragons.com/fallout-76/db/flora/prickeye-plant. Cross-check: https://fallout.fandom.com/wiki/Prickeye_plant | 40 badges (one per cluster; number = plants) = 107 fixed plants at 20 locations, all in Burning Springs. 36 cluster centres are exact; the 4 "spot" entries (Tycoon Lake 16, Albany 2, Hamley Run Camp 2, Sand Fork Lumber 1) sit on the location marker (`posApprox`). The wiki's own location list is partial but agrees where it overlaps. Players can also plant them at C.A.M.P.s (not mapped). |
 | Pipe Run Route (`piperoute`) | `route_data.py` | https://www.reddit.com/r/fallout76casual/comments/1ww3p93/the_pipe_run_route/ | 12 stops in the post's order (the post includes Poseidon Power Substation PX-02 as stop 4); Charleston Station and Darling Sisters' Lab have two spawns each (5/5b, 12/12b), for 14 badges. Each stop sits on the N&D pipe spawn point that best matches the post's directions. Directions in popups are short paraphrases. **Stop 2, Rusty Pick, is a fallback** on the fast-travel marker: no N&D node fits the post's "south-west" description. **5b (Charleston spawn 2) is a probable match** (the only node north of the station, listed by N&D under New River Gorge Bridge - West). Stops 4, 9 and 12 use nodes N&D files under a neighbouring place name (noted in the popups). |
 
 ---
@@ -173,6 +175,7 @@ tools/template.html        page template (HTML/CSS/JS + placeholders)
 tools/spices_data.py       spices rows            tools/ducttape_data.py   duct tape rows
 tools/pipe_data.py         Unusual Pipe items from data/nd_subset.json
 tools/route_data.py        Pipe Run Route stops (placement + paraphrased directions)
+tools/prickeye_data.py     Prickeye plant clusters from data/nd_subset.json
 tools/make_fasttravel.py   pctitems.json -> data/fasttravel.json
 tools/fetch_nd.py          refresh data/nd_subset.json from Nukes & Dragons
 tools/fetch_icons.py       refresh icons/ from the Fallout wiki (Pillow)

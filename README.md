@@ -24,6 +24,7 @@ A fan-made interactive map of Appalachia (Fallout 76). It's a **single static HT
 | Military grade duct tape | off | 10 locations, 17 rolls | [Nukapedia: Military grade duct tape (Fallout 76)](https://fallout.fandom.com/wiki/Military_grade_duct_tape_(Fallout_76)) |
 | Unusual Pipe (The Pipe) | off | 69 random-encounter spawn points at 63 locations | [Nukes & Dragons: Unusual Pipe](https://nukesdragons.com/fallout-76/db/world-objects/unusual-pipe) |
 | Pipe Run Route | off | 12 numbered stops (14 spawns) joined by a dashed route | [r/fallout76casual: "The Pipe Run Route"](https://www.reddit.com/r/fallout76casual/comments/1ww3p93/the_pipe_run_route/) |
+| Prickeye plants | off | 107 plants in 40 clusters at 20 locations (Burning Springs) | [Nukes & Dragons: Prickeye Plant](https://nukesdragons.com/fallout-76/db/flora/prickeye-plant), cross-checked with [Nukapedia: Prickeye plant](https://fallout.fandom.com/wiki/Prickeye_plant) |
 
 ## Quick start
 
@@ -75,7 +76,7 @@ GitHub Pages serves the `main` branch root. Push to `main` and the site updates 
 
 - Map art: Bethesda Softworks (in-game paper map), via [The Independent Fallout Wiki](https://fallout.wiki/wiki/File:FO76_Map_Burning_Springs_Update.webp).
 - Locations, spices, duct tape and map icons: [Nukapedia (Fallout Wiki on Fandom)](https://fallout.fandom.com/).
-- Unusual Pipe spawn data: [Nukes & Dragons](https://nukesdragons.com/fallout-76/db/world-objects/unusual-pipe).
+- Unusual Pipe spawn data and Prickeye plant positions: [Nukes & Dragons](https://nukesdragons.com/fallout-76/db/).
 - Pipe run route: [r/fallout76casual](https://www.reddit.com/r/fallout76casual/comments/1ww3p93/the_pipe_run_route/).
 - Built with [Leaflet](https://leafletjs.com).
 

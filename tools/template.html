@@ -94,6 +94,8 @@ const MAP_IMAGE = {
           'Duct tape: <a href="https://fallout.fandom.com/wiki/Military_grade_duct_tape_(Fallout_76)" target="_blank" rel="noopener">Nukapedia – Military grade duct tape</a>. ' +
           'Unusual Pipe spawn points: <a href="https://nukesdragons.com/fallout-76/db/world-objects/unusual-pipe" target="_blank" rel="noopener">Nukes &amp; Dragons</a>. ' +
           'Fast-travel game icons: <a href="https://fallout.fandom.com/wiki/Fallout_76_world_map" target="_blank" rel="noopener">Nukapedia map icons</a> (based on Bethesda\'s map markers). ' +
+          'Prickeye plants: <a href="https://nukesdragons.com/fallout-76/db/flora/prickeye-plant" target="_blank" rel="noopener">Nukes &amp; Dragons</a> / ' +
+          '<a href="https://fallout.fandom.com/wiki/Prickeye_plant" target="_blank" rel="noopener">Nukapedia – Prickeye plant</a>. ' +
           'Pipe run route: <a href="https://www.reddit.com/r/fallout76casual/comments/1ww3p93/the_pipe_run_route/" target="_blank" rel="noopener">&ldquo;The Pipe Run Route&rdquo;, r/fallout76casual</a>.' +
           '<br><span class="wip">&#9888; Work in progress: this map isn\'t complete yet. ' +
           'Help expand it or share it: <a href="https://github.com/hanks42/fo76map" target="_blank" rel="noopener">github.com/hanks42/fo76map</a> · ' +
@@ -143,6 +145,10 @@ const UNUSUAL_PIPE = __PIPE__;
 /* ---------- DATA: "The Pipe Run Route" (https://www.reddit.com/r/fallout76casual/comments/1ww3p93/the_pipe_run_route/) ----------
  * Stops in the post's order, each on the matching Unusual Pipe spawn point above (or the fast-travel marker, noted). */
 const PIPE_ROUTE = __ROUTE__;
+
+/* ---------- DATA: Prickeye plants (positions ONLY from https://nukesdragons.com/fallout-76/db/flora/prickeye-plant,
+ *            cross-checked with https://fallout.fandom.com/wiki/Prickeye_plant). One badge per plant cluster; number = plants. */
+const PRICKEYE = __PRICKEYE__;
 
 const LAYERS = [
   {
@@ -199,6 +205,18 @@ const LAYERS = [
     source: { label: "Reddit r/fallout76casual: The Pipe Run Route", url: "https://www.reddit.com/r/fallout76casual/comments/1ww3p93/the_pipe_run_route/" },
     description: "Western Unusual Pipe farming loop, under 10 min once practised. Step 1: join a private world. Step 2: run the stops in order (the pipe can show up more than once per world). Step 3: quit to the main menu, start creating a custom world, back out before it finishes, then rejoin your private world; it is now reset, so run it again.",
     items: PIPE_ROUTE
+  },
+  {
+    id: "prickeye",
+    name: "Prickeye plants",
+    color: "#2fa37a",
+    style: "badge",
+    countLabel: "Plants",
+    defaultOn: false,
+    meta: "107 plants · 20 loc",
+    source: { label: "Nukes & Dragons: Prickeye Plant", url: "https://nukesdragons.com/fallout-76/db/flora/prickeye-plant" },
+    description: "Burning Springs only. Number = fixed plants in that cluster; harvest for Prickeye (often by radhog nests).",
+    items: PRICKEYE
   }
   // , { id: "next-layer", name: "…", color: "#…", style: "badge", defaultOn: false, source: {…}, items: [ … ] }
 ];
