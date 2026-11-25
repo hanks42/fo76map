@@ -13,7 +13,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 from spices_data import SPICES
 from ducttape_data import DUCT_TAPE
-import pipe_data, route_data, prickeye_data
+import pipe_data, route_data, prickeye_data, critter_data
 
 data = lambda f: os.path.join(HERE, "data", f)
 ft = json.load(open(data("fasttravel.json"), encoding="utf-8"))
@@ -37,15 +37,20 @@ def place(rows):
     return out
 
 sp = place(SPICES); dt = place(DUCT_TAPE); pp = pipe_data.build(ft); rt = route_data.build(ft); pk = prickeye_data.build(ft)
+sq = critter_data.build(ft, "npcs/squirrels", "squirrel", "squirrels")
+op = critter_data.build(ft, "npcs/opossums", "opossum", "opossums")
 html = (open(os.path.join(HERE, "template.html"), encoding="utf-8").read()
         .replace("__FT__", jsarr(ft)).replace("__SPICES__", jsarr(sp)).replace("__DUCTTAPE__", jsarr(dt))
         .replace("__PIPE__", jsarr(pp)).replace("__ROUTE__", jsarr(rt))
-        .replace("__PRICKEYE__", jsarr(pk)))
+        .replace("__PRICKEYE__", jsarr(pk))
+        .replace("__SQUIRRELS__", jsarr(sq)).replace("__OPOSSUMS__", jsarr(op)))
 assert not re.search(r"__[A-Z]+__", html), "unreplaced placeholder"
 out = os.path.join(ROOT, "index.html")
 summary = (f"{len(ft)} fast travel; {len(sp)} spice locs / {sum(s['count'] for s in sp)} spices; "
            f"{len(dt)} duct tape locs / {sum(s['count'] for s in dt)} rolls; {len(pp)} pipe spawn points; {len(rt)} route markers; "
-           f"{len(pk)} prickeye clusters / {sum(i['count'] for i in pk)} plants")
+           f"{len(pk)} prickeye clusters / {sum(i['count'] for i in pk)} plants; "
+           "squirrels %d groups / %d spawn pts / %d loc; " % critter_data.summary(sq) +
+           "opossums %d groups / %d spawn pts / %d loc" % critter_data.summary(op))
 if "--check" in sys.argv:
     same = os.path.exists(out) and open(out, encoding="utf-8").read() == html
     print(("OK: index.html is up to date. " if same else "DIFFERS: run python3 tools/build.py. ") + summary)

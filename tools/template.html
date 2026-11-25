@@ -96,6 +96,7 @@ const MAP_IMAGE = {
           'Fast-travel game icons: <a href="https://fallout.fandom.com/wiki/Fallout_76_world_map" target="_blank" rel="noopener">Nukapedia map icons</a> (based on Bethesda\'s map markers). ' +
           'Prickeye plants: <a href="https://nukesdragons.com/fallout-76/db/flora/prickeye-plant" target="_blank" rel="noopener">Nukes &amp; Dragons</a> / ' +
           '<a href="https://fallout.fandom.com/wiki/Prickeye_plant" target="_blank" rel="noopener">Nukapedia – Prickeye plant</a>. ' +
+          'Squirrels &amp; opossums: <a href="https://nukesdragons.com/fallout-76/db/npcs/squirrels" target="_blank" rel="noopener">Nukes &amp; Dragons</a>. ' +
           'Pipe run route: <a href="https://www.reddit.com/r/fallout76casual/comments/1ww3p93/the_pipe_run_route/" target="_blank" rel="noopener">&ldquo;The Pipe Run Route&rdquo;, r/fallout76casual</a>.' +
           '<br><span class="wip">&#9888; Work in progress: this map isn\'t complete yet. ' +
           'Help expand it or share it: <a href="https://github.com/hanks42/fo76map" target="_blank" rel="noopener">github.com/hanks42/fo76map</a> · ' +
@@ -118,6 +119,7 @@ const MAP_IMAGE = {
  *      meta:      "optional text replacing the auto count shown next to the name",
  *      countLabel:"optional popup label for the count (default: the layer name)",
  *      route:     true,                 // optional: join the items, in order, with a dashed line
+ *      badgeOffset: [dx, dy],           // optional: shift badges by screen px (keeps two layers that share points readable)
  *      iconSet:   { base: "./icons/", size: 20 }  // optional: adds a "Dots | Game icons" switch;
  *                                        // items then need  icon: "file-name-without-.png"  and  type: "Legend label"
  *                                        // (an item without icon falls back to the layer's style)
@@ -149,6 +151,12 @@ const PIPE_ROUTE = __ROUTE__;
 /* ---------- DATA: Prickeye plants (positions ONLY from https://nukesdragons.com/fallout-76/db/flora/prickeye-plant,
  *            cross-checked with https://fallout.fandom.com/wiki/Prickeye_plant). One badge per plant cluster; number = plants. */
 const PRICKEYE = __PRICKEYE__;
+
+/* ---------- DATA: Critter spawn groups (positions ONLY from Nukes & Dragons creature pages:
+ *            https://nukesdragons.com/fallout-76/db/npcs/squirrels and https://nukesdragons.com/fallout-76/db/npcs/opossums).
+ *            One badge per spawn group; number = spawn points (fixed + chance) in that group. */
+const SQUIRRELS = __SQUIRRELS__;
+const OPOSSUMS = __OPOSSUMS__;
 
 const LAYERS = [
   {
@@ -217,6 +225,32 @@ const LAYERS = [
     source: { label: "Nukes & Dragons: Prickeye Plant", url: "https://nukesdragons.com/fallout-76/db/flora/prickeye-plant" },
     description: "Burning Springs only. Number = fixed plants in that cluster; harvest for Prickeye (often by radhog nests).",
     items: PRICKEYE
+  },
+  {
+    id: "squirrels",
+    name: "Squirrels",
+    color: "#a8692f",
+    style: "badge",
+    countLabel: "Spawn points",
+    badgeOffset: [-8, 0],
+    defaultOn: false,
+    meta: "760 spawn pts · 181 loc",
+    source: { label: "Nukes & Dragons: Squirrels", url: "https://nukesdragons.com/fallout-76/db/npcs/squirrels" },
+    description: "Critter spawn groups. Number = spawn points there (most roll a chance; 8 squirrels are always present). Level 1, drop Squirrel Bits. Many points are shared with possums.",
+    items: SQUIRRELS
+  },
+  {
+    id: "possums",
+    name: "Possums (opossums)",
+    color: "#c9c3b5",
+    style: "badge",
+    countLabel: "Spawn points",
+    badgeOffset: [8, 0],
+    defaultOn: false,
+    meta: "750 spawn pts · 181 loc",
+    source: { label: "Nukes & Dragons: Opossums", url: "https://nukesdragons.com/fallout-76/db/npcs/opossums" },
+    description: "Critter spawn groups. Number = chance spawn points there (none are guaranteed). Many points are shared with squirrels.",
+    items: OPOSSUMS
   }
   // , { id: "next-layer", name: "…", color: "#…", style: "badge", defaultOn: false, source: {…}, items: [ … ] }
 ];
@@ -290,7 +324,7 @@ const LAYERS = [
     } else if (layer.style === "badge") {
       const n = it.count ?? "";
       const s = 20 + Math.min(4, Number(n) || 0) * 3;
-      m = L.marker(ll, { icon: L.divIcon({ className: "", iconSize: [s, s], iconAnchor: [s/2, s/2],
+      m = L.marker(ll, { icon: L.divIcon({ className: "", iconSize: [s, s], iconAnchor: [s/2 - (layer.badgeOffset || [0, 0])[0], s/2 - (layer.badgeOffset || [0, 0])[1]],
             html: `<div class="badge-icon" style="width:${s-4}px;height:${s-4}px;background:${layer.color}">${esc(n)}</div>` }),
             riseOnHover: true, zIndexOffset: 1000, title: "" });
     } else {
