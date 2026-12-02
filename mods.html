@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Fallout 76 Legendary Mod Tracker</title>
+<style>
+  :root { --bg:#14181a; --panel:#121816; --fg:#d8f5c8; --accent:#9be36b; --muted:#8aa489; --line:#3d5a3a;
+          --miss:#ffd27a; --miss-bg:rgba(255,210,122,.12); --ok:#6fbf7a; --card:#0c100e; --danger:#e07a5f; }
+  * { box-sizing: border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--fg);
+              font-family: "Share Tech Mono", ui-monospace, Menlo, Consolas, monospace; }
+  a { color:var(--accent); }
+  header.stick { position:sticky; top:0; z-index:20; background:rgba(18,24,22,.96);
+                 border-bottom:1px solid var(--line); padding:10px 14px 10px; backdrop-filter: blur(6px); }
+  .brand { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 16px; margin-bottom:8px; }
+  h1 { font-size:16px; margin:0; color:var(--accent); letter-spacing:.5px; }
+  nav { font-size:12px; } nav a { margin-right:10px; }
+  .sub { font-size:11px; color:var(--muted); margin:0 0 8px; max-width:70rem; }
+  .search-row { display:flex; gap:6px; align-items:center; }
+  #search, #scrap { flex:1; min-width:0; width:100%; padding:12px 12px; font:inherit; font-size:16px;
+                    background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:6px; }
+  #search:focus, #scrap:focus { outline:2px solid var(--accent); border-color:var(--accent); }
+  .icon-btn, .btn { background:var(--card); color:var(--fg); border:1px solid var(--line);
+                    border-radius:6px; font:inherit; font-size:13px; padding:10px 12px; cursor:pointer; min-height:44px; }
+  .icon-btn { min-width:44px; }
+  .btn.accent { background:#2c4a2a; color:var(--fg); }
+  .btn:hover, .icon-btn:hover { background:#24352a; }
+  .filters { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; align-items:center; }
+  .filters button { padding:8px 10px; min-height:36px; font-size:12px; }
+  .filters button.on { background:#2c4a2a; color:var(--fg); border-color:var(--accent); }
+  .progress { margin-left:auto; font-size:13px; color:var(--accent); white-space:nowrap; }
+  #scrapBox { margin-top:8px; }
+  #scrapBox label { display:block; font-size:11px; color:var(--muted); margin-bottom:4px; }
+  #scrapResult { margin-top:6px; font-size:13px; }
+  #scrapResult .verdict { display:inline-block; padding:8px 12px; border-radius:6px; font-weight:bold; margin-bottom:6px; }
+  #scrapResult .verdict.scrap { background:var(--miss-bg); color:var(--miss); border:1px solid var(--miss); }
+  #scrapResult .verdict.keep { background:rgba(111,191,122,.12); color:var(--ok); border:1px solid var(--ok); }
+  .chip { display:inline-flex; align-items:center; gap:4px; padding:4px 8px; border-radius:4px;
+          margin:0 6px 6px 0; font-size:12px; border:1px solid var(--line); }
+  .chip.miss { background:var(--miss-bg); border-color:var(--miss); color:var(--miss); }
+  .chip.ok { opacity:.75; }
+  main { padding:10px 14px 80px; max-width:70rem; margin:0 auto; }
+  .group { background:var(--panel); border:1px solid var(--line); border-radius:8px; margin:0 0 10px; }
+  .group-hd { display:flex; align-items:center; gap:8px; width:100%; text-align:left;
+              background:none; border:none; color:var(--fg); font:inherit; font-size:14px;
+              padding:12px; cursor:pointer; min-height:48px; }
+  .group-hd .chev { width:1.2em; color:var(--muted); }
+  .group-hd .badge { margin-left:auto; background:var(--card); border:1px solid var(--line);
+                     border-radius:12px; padding:3px 10px; font-size:12px; color:var(--muted); }
+  .group-hd .badge.incomplete { color:var(--miss); border-color:var(--miss); }
+  .group-actions { display:flex; gap:6px; padding:0 12px 8px; }
+  .group-actions button { font-size:11px; min-height:36px; padding:6px 10px; }
+  .mods { border-top:1px solid var(--line); }
+  .mod { display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border-bottom:1px solid #1c2a1c;
+         cursor:pointer; user-select:none; }
+  .mod:last-child { border-bottom:none; }
+  .mod.missing { background:var(--miss-bg); }
+  .mod.learned { opacity:.72; }
+  .mod input { width:22px; height:22px; margin:2px 0 0; accent-color:var(--accent); flex:none; cursor:pointer; }
+  .mod .name { font-size:15px; color:var(--fg); }
+  .mod.missing .name { color:var(--miss); }
+  .mod .desc { font-size:12px; color:var(--muted); margin-top:2px; line-height:1.35; }
+  .mod .meta { font-size:11px; color:var(--muted); margin-top:2px; }
+  .hidden { display:none !important; }
+  footer { font-size:10px; color:var(--muted); padding:16px 14px 24px; max-width:70rem; margin:0 auto; line-height:1.5; }
+  footer .wip { color:var(--accent); }
+  footer .disclaimer { opacity:.75; }
+  #toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#162019;
+           border:1px solid var(--line); padding:8px 14px; border-radius:6px; display:none; z-index:40; font-size:13px; }
+  dialog { background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:8px;
+           padding:16px; width:min(520px, 96vw); }
+  dialog textarea { width:100%; min-height:160px; background:var(--card); color:var(--fg);
+                    border:1px solid var(--line); font:inherit; font-size:12px; padding:8px; }
+  dialog menu { display:flex; gap:8px; justify-content:flex-end; margin:10px 0 0; padding:0; }
+  @media (max-width: 600px) {
+    .progress { margin-left:0; width:100%; }
+    header.stick { padding:8px 10px; }
+    main { padding:8px 10px 90px; }
+  }
+</style>
+</head>
+<body>
+<header class="stick">
+  <div class="brand">
+    <h1>FALLOUT 76 · LEARNED MODS</h1>
+    <nav><a href="index.html">Map</a><a href="mods.html">Mod tracker</a></nav>
+    <span class="progress" id="overall">0 / 0 learned</span>
+  </div>
+  <p class="sub">Legendary mods you learn by scrapping legendary weapons, armor and power armor (not regular receivers or barrels).
+    Tick the ones you have learned. Built for the scrap bench: search an item’s mods and you’ll see what’s still missing.</p>
+  <div class="search-row">
+    <input id="search" type="search" placeholder="Search a mod or item…  (press / )" autocomplete="off" spellcheck="false" autofocus>
+    <button type="button" class="icon-btn" id="clearSearch" title="Clear search" aria-label="Clear search">×</button>
+  </div>
+  <div id="scrapBox">
+    <label for="scrap">What’s on this item? Type its star mods (e.g. Bloodied Explosive Swift)</label>
+    <input id="scrap" type="text" placeholder="Bloodied Explosive Swift" autocomplete="off" spellcheck="false">
+    <div id="scrapResult"></div>
+  </div>
+  <div class="filters" id="filters">
+    <button type="button" data-f="cat" data-v="" class="btn on">All</button>
+    <button type="button" data-f="cat" data-v="weapon" class="btn">Weapons</button>
+    <button type="button" data-f="cat" data-v="armor" class="btn">Armor</button>
+    <button type="button" data-f="cat" data-v="power-armor" class="btn">Power armor</button>
+    <button type="button" data-f="star" data-v="" class="btn on">All ★</button>
+    <button type="button" data-f="star" data-v="1" class="btn">1★</button>
+    <button type="button" data-f="star" data-v="2" class="btn">2★</button>
+    <button type="button" data-f="star" data-v="3" class="btn">3★</button>
+    <button type="button" data-f="star" data-v="4" class="btn">4★</button>
+    <button type="button" id="hideLearned" class="btn">Hide learned</button>
+    <button type="button" id="onlyMissing" class="btn">Only missing</button>
+    <button type="button" class="btn" id="exportBtn">Export</button>
+    <button type="button" class="btn" id="importBtn">Import</button>
+    <button type="button" class="btn" id="shareBtn">Copy share link</button>
+  </div>
+</header>
+<main id="list"></main>
+<footer>
+  <p class="wip">⚠ Work in progress. Help expand it or send a correction:
+    <a href="https://github.com/hanks42/fo76map" target="_blank" rel="noopener">github.com/hanks42/fo76map</a> ·
+    <a href="https://github.com/hanks42/fo76map/issues" target="_blank" rel="noopener">Report an issue or send feedback</a></p>
+  <p>Legendary mod data: <a href="https://nukesdragons.com/fallout-76/db/mods" target="_blank" rel="noopener">Nukes &amp; Dragons — Fallout 76 Mods</a>.
+    Starting checklist (may be outdated): <a href="https://www.reddit.com/r/fo76/comments/1sp4t5i/just_incase_anyone_is_looking_for_a_mod_check/" target="_blank" rel="noopener">r/fo76 “Just incase anyone is looking for a mod check list”</a>.
+    See the notes at the bottom of the source in this page, or <a href="https://github.com/hanks42/fo76map/blob/main/AGENTS.md">AGENTS.md</a>, for what changed since that list.</p>
+  <p class="disclaimer">Fallout and Fallout 76 are trademarks or registered trademarks of Bethesda Softworks LLC, a ZeniMax Media company.
+    This is a fan-made project and is not affiliated with or endorsed by Bethesda Softworks.</p>
+</footer>
+<dialog id="ioDlg">
+  <form method="dialog">
+    <p id="ioTitle" style="margin:0 0 8px">Export / import</p>
+    <textarea id="ioText"></textarea>
+    <menu>
+      <button type="button" class="btn" id="ioCopy">Copy</button>
+      <button type="submit" class="btn" value="cancel">Close</button>
+      <button type="button" class="btn accent" id="ioApply">Import this list</button>
+    </menu>
+  </form>
+</dialog>
+<div id="toast"></div>
+<script>
+const DATA = {"generated":"2026-12-02","source":{"nukesDragons":"https://nukesdragons.com/fallout-76/db/mods","bundle":"https://data.nukesdragons.com/db/fallout-76/mods.bundle.json","reddit":"https://www.reddit.com/r/fo76/comments/1sp4t5i/just_incase_anyone_is_looking_for_a_mod_check/","note":"Learnable legendary mods (recipe:true, type legendary-1..4) from the Nukes & Dragons mods bundle. Descriptions use the bundle's desc when present, otherwise a short summary of the game-data effects. The Reddit post is an image checklist from ~8 months earlier; JSON/old.reddit returned HTTP 403 so the list was read from the public post image (i.redd.it)."},"redditDiff":{"star1":"Exact match: 39 unique names.","star2":"Fireproof was renamed Pyro-Technician's (armor/PA: fire resistance +50; weapons: fire damage). Warming was renamed Cryologist's (armor/PA: cryo resistance +50; weapons: cryo damage).","star3":"Reddit listed 'Lucky' (we have Luck as a SPECIAL bonus, plus Lucky Hit as a separate weapon mod: V.A.T.S. crit meter fills faster). New: Doctor's (armor and power armor).","star4":"New since the post: Severing, Satiated, Tarnished (weapons); Hauler's, Raging, Vector (armor and power armor).","redditTypos":["Elemntalist → Elementalist"],"scope":"The Reddit list mixed weapon, armor and power-armor effects in one column per star and listed each name once. This tracker treats armor and power armor as separate learnable lists, because they are separate game records."},"counts":{"total":232,"byCat":{"weapon":85,"armor":74,"power-armor":73},"byStar":{"1":70,"2":54,"3":59,"4":49}},"mods":[{"id":"mod-legendary-weapon-1-adrenal","code":"00a","name":"Adrenal","desc":"+10% DMG Per Kill While on Kill Streak","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_Adrenal"},{"id":"mod-legendary-weapon-1-anti-armor","code":"w11","name":"Anti-armor","desc":"Armor Penetration +50%","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_AntiArmor"},{"id":"mod-legendary-weapon-1-damage-via-caps","code":"w1n","name":"Aristocrat's","desc":"Up to +50% Damage based on Caps you have","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_DamageViaCaps"},{"id":"mod-legendary-weapon-1-dmg-vs-players","code":"w12","name":"Assassin's","desc":"Damage to Humans +50%","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_DmgVsPlayers"},{"id":"mod-legendary-weapon-1-damage-unarmored","code":"w13","name":"Berserker's","desc":"Damage Increases up to +50 as Damage Resistance Decreases","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_DamageUnarmored"},{"id":"mod-legendary-weapon-1-damage-inverse-health","code":"w14","name":"Bloodied","desc":"Damage Increases up to +130% as Health Decreases","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_DamageInverseHealth"},{"id":"mod-legendary-weapon-1-execute","code":"w15","name":"Executioner's","desc":"+50% More Damage when Your Target is Below 40% Health","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_Execute"},{"id":"mod-legendary-weapon-1-dmg-vs-bugs","code":"w16","name":"Exterminator's","desc":"Damage to Insects +50%, Damage to Mirelurks +50%","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_DmgVsBugs"},{"id":"mod-legendary-weapon-1-melee-feral","code":"02l","name":"Feral's","desc":"Target kills makes you go feral faster","star":1,"cat":"weapon","applies":"103 melee weapons","editorId":"mod_Legendary_Weapon1_Melee_Feral"},{"id":"mod-legendary-weapon-1-dmg-consecutive-hits","code":"w17","name":"Furious","desc":"+5% Damage per Onslaught stack, +9 max stacks","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_DmgConsecutiveHits"},{"id":"mod-legendary-weapon-1-dmg-vs-ghouls","code":"w18","name":"Ghoul Slayer's","desc":"Damage to Ghouls +50%","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_DmgVsGhouls"},{"id":"mod-legendary-weapon-1-gourmand","code":"w1p","name":"Gourmand's","desc":"Damage Increases up to +40% as you Fill Your Hunger and Thirst Meters. Human mod only.","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_Gourmand"},{"id":"mod-legendary-weapon-1-dmg-vs-animals","code":"w19","name":"Hunter's","desc":"Damage to Animals +50%","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_DmgVsAnimals"},{"id":"mod-legendary-weapon-1-damage-first-blood","code":"w1a","name":"Instigating","desc":"+50% Damage Against Targets above 60% Health","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_DamageFirstBlood"},{"id":"mod-legendary-weapon-1-damage-via-health","code":"w1o","name":"Juggernaut's","desc":"Damage Increases up to +100% as Health Increases","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_DamageViaHealth"},{"id":"mod-legendary-weapon-1-damage-addiction","code":"w1b","name":"Junkie's","desc":"Damage Increases per Addiction up to +100%","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_DamageAddiction"},{"id":"mod-legendary-weapon-1-lucid","code":"01X","name":"Lucid","desc":"Damage Increases up to +40% as you Fill Your Feral Meter","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_Lucid"},{"id":"mod-legendary-weapon-1-medic","code":"w1c","name":"Medic's","desc":"Attacks will Heal Friendly Targets by 5% Health","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_Medic"},{"id":"mod-legendary-weapon-1-dmg-vs-supermutants","code":"w1e","name":"Mutant Slayer's","desc":"Damage to Super Mutants +50%","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_DmgVsSupermutants"},{"id":"mod-legendary-weapon-1-dmg-with-mutation","code":"w1d","name":"Mutant's","desc":"Damage Increases up to +50% as you gain Mutations","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_DmgWithMutation"},{"id":"mod-legendary-weapon-1-damage-night","code":"w1f","name":"Nocturnal","desc":"+50 Damage while Cloaked","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_DamageNight"},{"id":"mod-legendary-weapon-1-guns-ammo-capacity-4-x","code":"w1g","name":"Quad","desc":"Ammo capacity +300%","star":1,"cat":"weapon","applies":"139 ranged weapons","editorId":"mod_Legendary_Weapon1_Guns_AmmoCapacity4x"},{"id":"mod-legendary-weapon-1-guns-sniper","code":"04i","name":"Sniper's","desc":"+100% Damage to distant Targets","star":1,"cat":"weapon","applies":"139 ranged weapons","editorId":"mod_Legendary_Weapon1_Guns_Sniper"},{"id":"mod-legendary-weapon-1-guns-accuracy-not-in-combat","code":"w1h","name":"Stalker's","desc":"Sneak Attack Damage +100%","star":1,"cat":"weapon","applies":"245 ranged weapons","editorId":"mod_Legendary_Weapon1_Guns_AccuracyNotInCombat"},{"id":"mod-legendary-weapon-1-debuff-damage","code":"w1i","name":"Suppressor's","desc":"Reduce Your Target's Damage Output by 25% for 5 seconds","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_DebuffDamage"},{"id":"mod-legendary-weapon-1-dmg-vs-robots","code":"w1j","name":"Troubleshooter's","desc":"Damage to Robots +50%","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_DmgVsRobots"},{"id":"mod-legendary-weapon-1-guns-two-shot","code":"w1k","name":"Two Shot","desc":"Fires an extra projectile; +75% damage, +50% spread","star":1,"cat":"weapon","applies":"139 ranged weapons","editorId":"mod_Legendary_Weapon1_Guns_TwoShot"},{"id":"mod-legendary-weapon-1-vampire","code":"w1l","name":"Vampire's","desc":"Restore 2% Health over 2 seconds when you Hit a Target","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_Vampire"},{"id":"mod-legendary-weapon-1-dmg-vs-scorched","code":"w1m","name":"Zealot's","desc":"Damage to Scorched +50%","star":1,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon1_DmgVsScorched"},{"id":"mod-legendary-armor-1-adrenal","code":"00m","name":"Adrenal","desc":"+10 Damage and Energy Resistance per kill while on a Kill Streak (Max 10).","star":1,"cat":"armor","applies":"103 armor pieces","editorId":"mod_Legendary_Armor1_Adrenal"},{"id":"mod-legendary-armor-1-resistances-proportional-caps","code":"a1j","name":"Aristocrat's","desc":"Reflect incoming damage based on caps held","star":1,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor1_ResistancesProportionalCaps"},{"id":"mod-legendary-armor-1-less-dmg-players","code":"a1a","name":"Assassin's","desc":"-15% Damage from Humans","star":1,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor1_LessDMGPlayers"},{"id":"mod-legendary-armor-1-low-health-triggers-stimpak","code":"a10","name":"Auto Stim","desc":"Automatically use a Stimpak when Hit While Health is 25% or less, once every 60 seconds","star":1,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor1_LowHealthTriggersStimpak"},{"id":"mod-legendary-armor-1-resistances-inverse-health","code":"a17","name":"Bolstering","desc":"Grants up to 10% Damage Reduction at lower Health Percent","star":1,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor1_ResistancesInverseHealth"},{"id":"mod-legendary-armor-1-chameleon","code":"a13","name":"Chameleon","desc":"Become Invisible While Sneaking and Not Moving","star":1,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor1_Chameleon"},{"id":"mod-legendary-armor-1-cloak-on-melee","code":"a14","name":"Cloaking","desc":"Being Hit in Melee causes the Player to become Invisible Once Every 30 Seconds","star":1,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor1_CloakOnMelee"},{"id":"mod-legendary-armor-1-less-dmg-bugs","code":"a1b","name":"Exterminator's","desc":"-15% Damage from Mirelurks and Insects","star":1,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor1_LessDMGBugs"},{"id":"mod-legendary-armor-1-less-dmg-ghouls","code":"a1e","name":"Ghoul Slayer's","desc":"-15% Damage from Ghouls","star":1,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor1_LessDMGGhouls"},{"id":"mod-legendary-armor-1-heavyweight","code":"a12","name":"Heavyweight","desc":"Grants up to 10% Damage Reduction at Higher Encumberance","star":1,"cat":"armor","applies":"103 armor pieces","editorId":"mod_Legendary_Armor1_Heavyweight"},{"id":"mod-legendary-armor-1-less-dmg-animals","code":"a1c","name":"Hunter's","desc":"-15% Damage From Animals","star":1,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor1_LessDMGAnimals"},{"id":"mod-legendary-armor-1-auto-revive","code":"a11","name":"Life Saving","desc":"Automatically Revive Yourself with a Stimpak. Cooldown 5 minutes, reduced by 60 seconds per additional Life Saving mod","star":1,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor1_AutoRevive"},{"id":"mod-legendary-armor-1-lucid","code":"02w","name":"Lucid","desc":"Increases Damage Reduction up to +6% as you Fill Your Feral Meter","star":1,"cat":"armor","applies":"103 armor pieces","editorId":"mod_Legendary_Armor1_Lucid"},{"id":"mod-legendary-armor-1-less-dmg-super-mutants","code":"a1f","name":"Mutant Slayer's","desc":"-15% Damage from Super Mutants","star":1,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor1_LessDMGSuperMutants"},{"id":"mod-legendary-armor-1-resistances-mutation","code":"a1h","name":"Mutant's","desc":"Up to 5% Damage Reduction as you acquire more Mutations","star":1,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor1_ResistancesMutation"},{"id":"mod-legendary-armor-1-resistances-night","code":"a19","name":"Nocturnal","desc":"+4 PER and AGI while Cloaked","star":1,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor1_ResistancesNight"},{"id":"mod-legendary-armor-1-overeater","code":"a1i","name":"Overeater's","desc":"Increases Max Health up to +40 as you Fill Your Hunger and Thirst Meters","star":1,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor1_Overeater"},{"id":"mod-legendary-armor-1-health-regen","code":"a15","name":"Regenerating","desc":"Heal Rate +0.5","star":1,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor1_HealthRegen"},{"id":"mod-legendary-armor-1-less-dmg-robots","code":"a1d","name":"Troubleshooter's","desc":"-15% Damage from Robots","star":1,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor1_LessDMGRobots"},{"id":"mod-legendary-armor-1-low-health-increases-stats","code":"a18","name":"Unyielding","desc":"Gain up to +3 to All S.P.E.C.I.A.L. Stats (except END) when Health is Low","star":1,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor1_LowHealthIncreasesStats"},{"id":"mod-legendary-armor-1-resistances-proportional-health","code":"a16","name":"Vanguard's","desc":"Grants up to 6% Damage Reduction as Health Increases","star":1,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor1_ResistancesProportionalHealth"},{"id":"mod-legendary-armor-1-less-dmg-scorched","code":"a1g","name":"Zealot's","desc":"-15% Damage from Scorched","star":1,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor1_LessDmgScorched"},{"id":"mod-legendary-power-armor-1-adrenal","code":"00o","name":"Adrenal","desc":"+10 Damage and Energy Resistance per kill while on a Kill Streak (Max 10).","star":1,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor1_Adrenal"},{"id":"mod-legendary-power-armor-1-resistances-proportional-caps","code":"p1j","name":"Aristocrat's","desc":"Reflect incoming damage based on caps held","star":1,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor1_ResistancesProportionalCaps"},{"id":"mod-legendary-power-armor-1-less-dmg-players","code":"p1a","name":"Assassin's","desc":"-15% Damage from Humans","star":1,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor1_LessDMGPlayers"},{"id":"mod-legendary-power-armor-1-low-health-triggers-stimpak","code":"p10","name":"Auto Stim","desc":"Automatically use a Stimpak when Hit While Health is 25% or less, once every 60 seconds","star":1,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor1_LowHealthTriggersStimpak"},{"id":"mod-legendary-power-armor-1-resistances-inverse-health","code":"p17","name":"Bolstering","desc":"Grants up to 10% Damage Reduction at lower Health Percent","star":1,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor1_ResistancesInverseHealth"},{"id":"mod-legendary-power-armor-1-chameleon","code":"p13","name":"Chameleon","desc":"Become Invisible While Sneaking and Not Moving","star":1,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor1_Chameleon"},{"id":"mod-legendary-power-armor-1-cloak-on-melee","code":"p14","name":"Cloaking","desc":"Being Hit in Melee causes the Player to become Invisible Once Every 30 Seconds","star":1,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor1_CloakOnMelee"},{"id":"mod-legendary-power-armor-1-less-dmg-bugs","code":"p1b","name":"Exterminator's","desc":"-15% Damage from Mirelurks and Insects","star":1,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor1_LessDMGBugs"},{"id":"mod-legendary-power-armor-1-less-dmg-ghouls","code":"p1e","name":"Ghoul Slayer's","desc":"-15% Damage from Ghouls","star":1,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor1_LessDMGGhouls"},{"id":"mod-legendary-power-armor-1-less-dmg-animals","code":"p1c","name":"Hunter's","desc":"-15% Damage From Animals","star":1,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor1_LessDMGAnimals"},{"id":"mod-legendary-power-armor-1-lucid","code":"02I","name":"Lucid","desc":"Increases Damage Reduction up to +6% as you Fill Your Feral Meter","star":1,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor1_Lucid"},{"id":"mod-legendary-power-armor-1-less-dmg-super-mutants","code":"p1f","name":"Mutant Slayer's","desc":"-15% Damage from Super Mutants","star":1,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor1_LessDMGSuperMutants"},{"id":"mod-legendary-power-armor-1-resistances-mutation","code":"p1h","name":"Mutant's","desc":"Up to 5% Damage Reduction as you acquire more Mutations","star":1,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor1_ResistancesMutation"},{"id":"mod-legendary-power-armor-1-resistances-night","code":"p19","name":"Nocturnal","desc":"+4 PER and AGI while Cloaked","star":1,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor1_ResistancesNight"},{"id":"mod-legendary-power-armor-1-overeater","code":"p1i","name":"Overeater's","desc":"Increases Max Health up to +40 as you Fill Your Hunger and Thirst Meters","star":1,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor1_Overeater"},{"id":"mod-legendary-power-armor-1-health-regen","code":"p15","name":"Regenerating","desc":"Heal Rate +0.5","star":1,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor1_HealthRegen"},{"id":"mod-legendary-power-armor-1-less-dmg-robots","code":"p1d","name":"Troubleshooter's","desc":"-15% Damage from Robots","star":1,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor1_LessDMGRobots"},{"id":"mod-legendary-power-armor-1-resistances-proportional-health","code":"p16","name":"Vanguard's","desc":"Grants up to 6% Damage Reduction as Health Increases","star":1,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor1_ResistancesProportionalHealth"},{"id":"mod-legendary-power-armor-1-less-dmg-scorched","code":"p1g","name":"Zealot's","desc":"-15% Damage from Scorched","star":1,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor1_LessDmgScorched"},{"id":"mod-legendary-weapon-2-guns-bashing","code":"w26","name":"Basher's","desc":"Bash Damage +50%","star":2,"cat":"weapon","applies":"139 ranged weapons","editorId":"mod_Legendary_Weapon2_Guns_Bashing"},{"id":"mod-legendary-weapon-2-dmg-limbs","code":"w20","name":"Crippling","desc":"Limb Damage +50%","star":2,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon2_DmgLimbs"},{"id":"post-mod-legendary-weapon-2-cryo","code":"G1s","name":"Cryologist's","desc":"Cryo Damage +0.2","star":2,"cat":"weapon","applies":"237 weapons","editorId":"POST_mod_Legendary_Weapon2_Cryo"},{"id":"mod-legendary-weapon-2-guns-explosive-bullets","code":"w28","name":"Explosive","desc":"Projectiles Explode for +20% Weapon Damage","star":2,"cat":"weapon","applies":"139 ranged weapons","editorId":"mod_Legendary_Weapon2_Guns_ExplosiveBullets"},{"id":"mod-legendary-weapon-2-melee-damage-power-attack","code":"w22","name":"Heavy Hitter's","desc":"Power Attack Damage +40%","star":2,"cat":"weapon","applies":"106 melee weapons","editorId":"mod_Legendary_Weapon2_Melee_DamagePowerAttack"},{"id":"mod-legendary-weapon-2-guns-dmg-sights","code":"w27","name":"Hitman's","desc":"+25% Damage While Aiming","star":2,"cat":"weapon","applies":"139 ranged weapons","editorId":"mod_Legendary_Weapon2_Guns_DmgSights"},{"id":"mod-legendary-weapon-2-ap-via-kill","code":"w2a","name":"Inertial","desc":"Replenish 15 Action Points with Each Kill","star":2,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon2_APViaKill"},{"id":"mod-legendary-weapon-2-guns-last-shot","code":"w2b","name":"Last Shot","desc":"The last round in a magazine has a 25% chance to Deal +100% Damage","star":2,"cat":"weapon","applies":"139 ranged weapons","editorId":"mod_Legendary_Weapon2_Guns_LastShot"},{"id":"mod-legendary-weapon-2-melee-pick-pocket","code":"01P","name":"Pick Pocketer's","desc":"Target Kills have 50% chance to grant a low amount of caps.","star":2,"cat":"weapon","applies":"106 melee weapons","editorId":"mod_Legendary_Weapon2_Melee_PickPocket"},{"id":"post-mod-legendary-weapon-2-poison","code":"G1u","name":"Poisoner's","desc":"Poison Damage +0.2","star":2,"cat":"weapon","applies":"237 weapons","editorId":"POST_mod_Legendary_Weapon2_Poison"},{"id":"post-mod-legendary-weapon-2-fire","code":"G1t","name":"Pyro-Technician's","desc":"Fire Damage +0.2","star":2,"cat":"weapon","applies":"237 weapons","editorId":"POST_mod_Legendary_Weapon2_Fire"},{"id":"mod-legendary-weapon-2-guns-ro-f","code":"w25","name":"Rapid","desc":"Fire rate +25%","star":2,"cat":"weapon","applies":"139 ranged weapons","editorId":"mod_Legendary_Weapon2_Guns_RoF"},{"id":"mod-legendary-weapon-2-melee-swing-speed","code":"w21","name":"Rapid","desc":"Melee attack speed +40%","star":2,"cat":"weapon","applies":"106 melee weapons","editorId":"mod_Legendary_Weapon2_Melee_SwingSpeed"},{"id":"mod-legendary-weapon-2-melee-block-reflects","code":"w23","name":"Riposting","desc":"Blocked Damage Reflection +50%","star":2,"cat":"weapon","applies":"106 melee weapons","editorId":"mod_Legendary_Weapon2_Melee_BlockReflects"},{"id":"mod-legendary-weapon-2-melee-steady","code":"w2c","name":"Steady","desc":"+25 Melee Damage While Not Moving","star":2,"cat":"weapon","applies":"106 melee weapons","editorId":"mod_Legendary_Weapon2_Melee_Steady"},{"id":"mod-legendary-weapon-2-guns-vats-accuracy","code":"w29","name":"V.A.T.S. Enhanced","desc":"Chance to Hit a Target in V.A.T.S. +50%","star":2,"cat":"weapon","applies":"139 ranged weapons","editorId":"mod_Legendary_Weapon2_Guns_VATSAccuracy"},{"id":"mod-legendary-weapon-2-dmg-crits","code":"w24","name":"Vital","desc":"Critical damage +50%","star":2,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon2_DmgCrits"},{"id":"mod-legendary-armor-2-stat-agility","code":"a25","name":"Agility","desc":"Agility +2","star":2,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor2_StatAgility"},{"id":"mod-legendary-armor-2-disease-resistance","code":"a28","name":"Antiseptic","desc":"Environmental Disease Resistance +25%","star":2,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor2_DiseaseResistance"},{"id":"mod-legendary-armor-2-stat-charisma","code":"a23","name":"Charisma","desc":"Charisma +2","star":2,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor2_StatCharisma"},{"id":"mod-legendary-armor-2-cryo-resistance","code":"a2b","name":"Cryologist's","desc":"Cryo resistance +50 (formerly Warming)","star":2,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor2_CryoResistance"},{"id":"mod-legendary-armor-2-elementalist","code":"02A","name":"Elementalist","desc":"Increase All Resistances by +25","star":2,"cat":"armor","applies":"103 armor pieces","editorId":"mod_Legendary_Armor2_Elementalist"},{"id":"mod-legendary-armor-2-stat-endurance","code":"a22","name":"Endurance","desc":"Endurance +2","star":2,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor2_StatEndurance"},{"id":"mod-legendary-armor-2-fierce","code":"02y","name":"Fierce","desc":"Fortify Limb Resistance based on Kill Streak count.","star":2,"cat":"armor","applies":"103 armor pieces","editorId":"mod_Legendary_Armor2_Fierce"},{"id":"mod-legendary-armor-2-glutton","code":"a2d","name":"Glutton","desc":"Hunger and Thirst Grow 10% Slower","star":2,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor2_Glutton"},{"id":"mod-legendary-armor-2-reduce-explosion-damage","code":"a2e","name":"Hardy","desc":"Receive 7% Less Explosion Damage","star":2,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor2_ReduceExplosionDamage"},{"id":"mod-legendary-armor-2-rad-resistance","code":"a29","name":"HazMat","desc":"Radiation resistance +50","star":2,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor2_RadResistance"},{"id":"mod-legendary-armor-2-stat-intelligence","code":"a24","name":"Intelligence","desc":"Intelligence +2","star":2,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor2_StatIntelligence"},{"id":"mod-legendary-armor-2-stat-luck","code":"a26","name":"Luck","desc":"Luck +2","star":2,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor2_StatLuck"},{"id":"mod-legendary-armor-2-pain-killer","code":"02E","name":"Pain Killer","desc":"Gain Health over time while on a Kill Streak. Effect becomes stronger the higher the Kill Streak.","star":2,"cat":"armor","applies":"103 armor pieces","editorId":"mod_Legendary_Armor2_PainKiller"},{"id":"mod-legendary-armor-2-stat-perception","code":"a21","name":"Perception","desc":"Perception +2","star":2,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor2_StatPerception"},{"id":"mod-legendary-armor-2-poison-resistance","code":"a2a","name":"Poisoner's","desc":"Poison resistance +50","star":2,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor2_PoisonResistance"},{"id":"mod-legendary-armor-2-ap-regen","code":"a27","name":"Powered","desc":"Action Point Regen +5","star":2,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor2_APRegen"},{"id":"mod-legendary-armor-2-fireproof","code":"a2c","name":"Pyro-Technician's","desc":"Fire resistance +50 (formerly Fireproof)","star":2,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor2_Fireproof"},{"id":"mod-legendary-armor-2-rushing","code":"02C","name":"Rushing","desc":"Gain Action Points over time while on a Kill Streak. Effect becomes stronger the higher the Kill Streak.","star":2,"cat":"armor","applies":"103 armor pieces","editorId":"mod_Legendary_Armor2_Rushing"},{"id":"mod-legendary-armor-2-stat-strength","code":"a20","name":"Strength","desc":"Strength +2","star":2,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor2_StatStrength"},{"id":"mod-legendary-power-armor-2-stat-agility","code":"p25","name":"Agility","desc":"Agility +2","star":2,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor2_StatAgility"},{"id":"mod-legendary-power-armor-2-disease-resistance","code":"p28","name":"Antiseptic","desc":"Environmental Disease Resistance +25%","star":2,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor2_DiseaseResistance"},{"id":"mod-legendary-power-armor-2-stat-charisma","code":"p23","name":"Charisma","desc":"Charisma +2","star":2,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor2_StatCharisma"},{"id":"mod-legendary-power-armor-2-cryo-resistance","code":"p2b","name":"Cryologist's","desc":"Cryo resistance +50 (formerly Warming)","star":2,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor2_CryoResistance"},{"id":"mod-legendary-power-armor-2-elementalist","code":"02M","name":"Elementalist","desc":"Increase All Resistances by +25","star":2,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor2_Elementalist"},{"id":"mod-legendary-power-armor-2-stat-endurance","code":"p22","name":"Endurance","desc":"Endurance +2","star":2,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor2_StatEndurance"},{"id":"mod-legendary-power-armor-2-glutton","code":"1a5","name":"Glutton","desc":"Hunger and Thirst Grow 10% Slower","star":2,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor2_Glutton"},{"id":"mod-legendary-power-armor-2-reduce-explosion-damage","code":"p2e","name":"Hardy","desc":"Receive 7% Less Explosion Damage","star":2,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor2_ReduceExplosionDamage"},{"id":"mod-legendary-power-armor-2-rad-resistance","code":"p29","name":"HazMat","desc":"Radiation resistance +50","star":2,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor2_RadResistance"},{"id":"mod-legendary-power-armor-2-stat-intelligence","code":"p24","name":"Intelligence","desc":"Intelligence +2","star":2,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor2_StatIntelligence"},{"id":"mod-legendary-power-armor-2-stat-luck","code":"p26","name":"Luck","desc":"Luck +2","star":2,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor2_StatLuck"},{"id":"mod-legendary-power-armor-2-pain-killer","code":"02Q","name":"Pain Killer","desc":"Gain Health over time while on a Kill Streak. Effect becomes stronger the higher the Kill Streak.","star":2,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor2_PainKiller"},{"id":"mod-legendary-power-armor-2-stat-perception","code":"p21","name":"Perception","desc":"Perception +2","star":2,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor2_StatPerception"},{"id":"mod-legendary-power-armor-2-poison-resistance","code":"p2a","name":"Poisoner's","desc":"Poison resistance +50","star":2,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor2_PoisonResistance"},{"id":"mod-legendary-power-armor-2-ap-regen","code":"p27","name":"Powered","desc":"Action Point Regen +5","star":2,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor2_APRegen"},{"id":"mod-legendary-power-armor-2-fireproof","code":"p2c","name":"Pyro-Technician's","desc":"Fire resistance +50 (formerly Fireproof)","star":2,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor2_Fireproof"},{"id":"mod-legendary-power-armor-2-rushing","code":"02O","name":"Rushing","desc":"Gain Action Points over time while on a Kill Streak. Effect becomes stronger the higher the Kill Streak.","star":2,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor2_Rushing"},{"id":"mod-legendary-power-armor-2-stat-strength","code":"p20","name":"Strength","desc":"Strength +2","star":2,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor2_StatStrength"},{"id":"mod-legendary-weapon-3-stat-agility","code":"w30","name":"Agility","desc":"Agility +3","star":3,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon3_StatAgility"},{"id":"mod-legendary-weapon-3-melee-barbarian","code":"01p","name":"Barbarian","desc":"+ STR per kill while on a Kill Streak (Max 10).","star":3,"cat":"weapon","applies":"106 melee weapons","editorId":"mod_Legendary_Weapon3_Melee_Barbarian"},{"id":"mod-legendary-weapon-3-melee-less-damage-block","code":"w3a","name":"Blocker","desc":"More Damage Blocked +15%","star":3,"cat":"weapon","applies":"106 melee weapons","editorId":"mod_Legendary_Weapon3_Melee_LessDamageBlock"},{"id":"mod-legendary-weapon-3-stat-charisma","code":"w3f","name":"Charisma","desc":"Charisma +3","star":3,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon3_StatCharisma"},{"id":"mod-legendary-weapon-3-melee-defenders","code":"w3b","name":"Defender's","desc":"Chance to Automatically Block Attacks +40%","star":3,"cat":"weapon","applies":"103 melee weapons","editorId":"mod_Legendary_Weapon3_Melee_Defenders"},{"id":"mod-legendary-weapon-3-durability","code":"w3d","name":"Durability","desc":"Weapons break 50% slower","star":3,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon3_Durability"},{"id":"mod-legendary-weapon-3-stat-endurance","code":"w31","name":"Endurance","desc":"Endurance +3","star":3,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon3_StatEndurance"},{"id":"mod-legendary-weapon-3-guns-cloak-on-hit","code":"w3e","name":"Ghost's","desc":"10% Chance to cause the Player to be Invisible for 2 seconds when Hitting a Target","star":3,"cat":"weapon","applies":"139 ranged weapons","editorId":"mod_Legendary_Weapon3_Guns_CloakOnHit"},{"id":"mod-legendary-weapon-3-glowing","code":"01j","name":"Glowing","desc":"Target Kills Increase Rads by a small amount.","star":3,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon3_Glowing"},{"id":"mod-legendary-weapon-3-stat-intelligence","code":"w3g","name":"Intelligence","desc":"Intelligence +3","star":3,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon3_StatIntelligence"},{"id":"mod-legendary-weapon-3-weight","code":"w38","name":"Lightweight","desc":"Weapon weight −90%","star":3,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon3_Weight"},{"id":"mod-legendary-weapon-3-stat-luck","code":"w3h","name":"Luck","desc":"Luck +3","star":3,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon3_StatLuck"},{"id":"mod-legendary-weapon-3-crit-speed","code":"w3c","name":"Lucky Hit","desc":"V.A.T.S. critical meter fills 15% faster","star":3,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon3_CritSpeed"},{"id":"mod-legendary-weapon-3-guns-move-speed-sights","code":"w39","name":"Nimble","desc":"+100% Faster Movement Speed While Aiming","star":3,"cat":"weapon","applies":"139 ranged weapons","editorId":"mod_Legendary_Weapon3_Guns_MoveSpeedSights"},{"id":"mod-legendary-weapon-3-stat-perception","code":"w32","name":"Perception","desc":"Perception +3","star":3,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon3_StatPerception"},{"id":"mod-legendary-weapon-3-guns-resist-reload","code":"w36","name":"Resilient","desc":"When Reloading, Gain +500 to All Resistances","star":3,"cat":"weapon","applies":"139 ranged weapons","editorId":"mod_Legendary_Weapon3_Guns_ResistReload"},{"id":"mod-legendary-weapon-3-guns-resist-sights","code":"w37","name":"Steadfast","desc":"+50 Damage Resistance While Aiming","star":3,"cat":"weapon","applies":"139 ranged weapons","editorId":"mod_Legendary_Weapon3_Guns_ResistSights"},{"id":"mod-legendary-weapon-3-stat-strength","code":"w33","name":"Strength","desc":"Strength +3","star":3,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon3_StatStrength"},{"id":"mod-legendary-weapon-3-guns-reload-speed","code":"w34","name":"Swift","desc":"Reload speed +15%","star":3,"cat":"weapon","applies":"139 ranged weapons","editorId":"mod_Legendary_Weapon3_Guns_ReloadSpeed"},{"id":"mod-legendary-weapon-3-vats-cost-ap","code":"w35","name":"V.A.T.S. Optimized","desc":"V.A.T.S. action point cost −35%","star":3,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon3_VATSCostAP"},{"id":"mod-legendary-armor-3-less-fall-damage","code":"a3b","name":"Acrobat's","desc":"Fall Damage -0.5","star":3,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor3_LessFallDamage"},{"id":"mod-legendary-armor-3-active","code":"02s","name":"Active","desc":"Max AP increased by +20","star":3,"cat":"armor","applies":"103 armor pieces","editorId":"mod_Legendary_Armor3_Active"},{"id":"mod-legendary-armor-3-reduced-limb-damage","code":"a37","name":"Adamantium","desc":"Limb Damage Resistance +15%","star":3,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor3_ReducedLimbDamage"},{"id":"mod-legendary-armor-3-weight-weapons","code":"a31","name":"Arms Keeper's","desc":"Weapon Weights Reduced by 20%","star":3,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor3_WeightWeapons"},{"id":"mod-legendary-armor-3-weight-ammo","code":"a30","name":"Belted","desc":"Ammo Weight Reduced by 20%","star":3,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor3_WeightAmmo"},{"id":"mod-legendary-armor-3-burning","code":"a3d","name":"Burning","desc":"5% Chance to deal 19 Fire Damage per second for 3 sec to Melee Attackers.","star":3,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor3_Burning"},{"id":"mod-legendary-armor-3-less-damage-sprinting","code":"a3a","name":"Cavalier's","desc":"10% Damage Reduction while sprinting.","star":3,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor3_LessDamageSprinting"},{"id":"mod-legendary-armor-3-defenders","code":"a39","name":"Defender's","desc":"Chance to Automatically Block Attacks +5%","star":3,"cat":"armor","applies":"103 armor pieces","editorId":"mod_Legendary_Armor3_Defenders"},{"id":"mod-legendary-armor-3-rads-regen","code":"a3h","name":"Dissipating","desc":"Radiation Damage Recovery +100","star":3,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor3_RadsRegen"},{"id":"mod-legendary-armor-3-waterbreathing","code":"a34","name":"Diver's","desc":"Regenerate Health While in Water","star":3,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor3_Waterbreathing"},{"id":"mod-legendary-armor-3-increase-healing","code":"a3g","name":"Doctor's","desc":"+5% Effectiveness of Stimpaks, RadAway, and Rad-X","star":3,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor3_IncreaseHealing"},{"id":"mod-legendary-armor-3-durability","code":"a36","name":"Durability","desc":"Breaks 50% Slower","star":3,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor3_Durability"},{"id":"mod-legendary-armor-3-electrified","code":"a3e","name":"Electrified","desc":"5% Chance to deal 18 Energy Damage per second for 3 sec to Melee Attackers.","star":3,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor3_Electrified"},{"id":"mod-legendary-armor-3-frozen","code":"a3f","name":"Frozen","desc":"5% Chance to deal 12 Cryo Damage per second for 4 sec to Melee Attackers.","star":3,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor3_Frozen"},{"id":"mod-legendary-armor-3-healthy","code":"02u","name":"Healthy","desc":"Max HP Increased by +20","star":3,"cat":"armor","applies":"103 armor pieces","editorId":"mod_Legendary_Armor3_Healthy"},{"id":"mod-legendary-armor-3-weight-junk","code":"a33","name":"Pack Rat's","desc":"Junk Item Weights Reduced by 20%","star":3,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor3_WeightJunk"},{"id":"mod-legendary-armor-3-reflex","code":"02q","name":"Reflex","desc":"Evade Chance +2%","star":3,"cat":"armor","applies":"103 armor pieces","editorId":"mod_Legendary_Armor3_Reflex"},{"id":"mod-legendary-armor-3-lock-pick","code":"a3c","name":"Safecracker's","desc":"Lockpicking Skill +1, Hacking Skill +1","star":3,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor3_LockPick"},{"id":"mod-legendary-armor-3-sneak","code":"a35","name":"Secret Agent's","desc":"Reduce Detection Chance +25%, Less Noise While Sneaking +25%","star":3,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor3_Sneak"},{"id":"mod-legendary-armor-3-less-damage-stand-still","code":"a38","name":"Sentinel's","desc":"5% Damage Reduction while standing still.","star":3,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor3_LessDamageStandStill"},{"id":"mod-legendary-armor-3-weight-food-drink-chems","code":"a32","name":"Thru-hiker's","desc":"Food, Drink, and Chem Weights Reduced by 20%","star":3,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor3_WeightFoodDrinkChems"},{"id":"mod-legendary-armor-3-toxic","code":"a3i","name":"Toxic","desc":"5% Chance to deal 12 Poison Damage per second for 7 sec to Melee Attackers.","star":3,"cat":"armor","applies":"108 armor pieces","editorId":"mod_Legendary_Armor3_Toxic"},{"id":"mod-legendary-power-armor-3-active","code":"02G","name":"Active","desc":"Max AP increased by +20","star":3,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor3_Active"},{"id":"mod-legendary-power-armor-3-weight-weapons","code":"p31","name":"Arms Keeper's","desc":"Weapon Weights Reduced by 20%","star":3,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor3_WeightWeapons"},{"id":"mod-legendary-power-armor-3-weight-ammo","code":"p30","name":"Belted","desc":"Ammo Weight Reduced by 20%","star":3,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor3_WeightAmmo"},{"id":"mod-legendary-power-armor-3-burning","code":"p3d","name":"Burning","desc":"5% Chance to deal 19 Fire Damage per second for 3 sec to Melee Attackers.","star":3,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor3_Burning"},{"id":"mod-legendary-power-armor-3-less-damage-sprinting","code":"p3a","name":"Cavalier's","desc":"10% Damage Reduction while sprinting.","star":3,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor3_LessDamageSprinting"},{"id":"mod-legendary-power-armor-3-defenders","code":"p39","name":"Defender's","desc":"Chance to Automatically Block Attacks +5%","star":3,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor3_Defenders"},{"id":"mod-legendary-power-armor-3-rads-regen","code":"p3h","name":"Dissipating","desc":"Radiation Damage Recovery +100","star":3,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor3_RadsRegen"},{"id":"mod-legendary-power-armor-3-increase-healing","code":"p3g","name":"Doctor's","desc":"+5% Effectiveness of Stimpaks, RadAway, and Rad-X","star":3,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor3_IncreaseHealing"},{"id":"mod-legendary-power-armor-3-durability","code":"p36","name":"Durability","desc":"Breaks 50% Slower","star":3,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor3_Durability"},{"id":"mod-legendary-power-armor-3-electrified","code":"p3e","name":"Electrified","desc":"5% Chance to deal 18 Energy Damage per second for 3 sec to Melee Attackers.","star":3,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor3_Electrified"},{"id":"mod-legendary-power-armor-3-frozen","code":"p3f","name":"Frozen","desc":"5% Chance to deal 12 Cryo Damage per second for 4 sec to Melee Attackers.","star":3,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor3_Frozen"},{"id":"mod-legendary-power-armor-3-healthy","code":"02K","name":"Healthy","desc":"Max HP Increased by +20","star":3,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor3_Healthy"},{"id":"mod-legendary-power-armor-3-weight-junk","code":"p33","name":"Pack Rat's","desc":"Junk Item Weights Reduced by 20%","star":3,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor3_WeightJunk"},{"id":"mod-legendary-power-armor-3-lock-pick","code":"p3c","name":"Safecracker's","desc":"Lockpicking Skill +1, Hacking Skill +1","star":3,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor3_LockPick"},{"id":"mod-legendary-power-armor-3-less-damage-stand-still","code":"p38","name":"Sentinel's","desc":"5% Damage Reduction while standing still.","star":3,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor3_LessDamageStandStill"},{"id":"mod-legendary-power-armor-3-weight-food-drink-chems","code":"p32","name":"Thru-hiker's","desc":"Food, Drink, and Chem Weights Reduced by 20%","star":3,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor3_WeightFoodDrinkChems"},{"id":"mod-legendary-power-armor-3-toxic","code":"p3i","name":"Toxic","desc":"5% Chance to deal 12 Poison Damage per second for 7 sec to Melee Attackers.","star":3,"cat":"power-armor","applies":"10 power-armor pieces","editorId":"mod_Legendary_PowerArmor3_Toxic"},{"id":"mod-legendary-weapon-4-bully","code":"00F","name":"Bully's","desc":"+25% Damage per Crippled Limb Your Target Has","star":4,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon4_Bully"},{"id":"mod-legendary-weapon-4-melee-charged","code":"04y","name":"Charged","desc":"Light Attacks Build Up Charge That Is Released With A Heavy Attack (Max Charges 3)","star":4,"cat":"weapon","applies":"103 melee weapons","editorId":"mod_Legendary_Weapon4_Melee_Charged"},{"id":"mod-legendary-weapon-4-melee-combo-breaker","code":"00J","name":"Combo-Breaker's","desc":"When Dealing Damage, 50% Chance to Not Use Action Points (10% Chance for Power Tools)","star":4,"cat":"weapon","applies":"106 melee weapons","editorId":"mod_Legendary_Weapon4_Melee_ComboBreaker"},{"id":"mod-legendary-weapon-4-conductors","code":"00P","name":"Conductor's","desc":"Critical Hits Restore 10 Health & Action Points instantly and 100 more over 5 seconds for Player & Teammates Within a 100ft Radius","star":4,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon4_Conductors"},{"id":"mod-legendary-weapon-4-guns-electricians","code":"045","name":"Electrician's","desc":"When Reloading, Emit a Shock Wave That Stuns Nearby Targets for 3s","star":4,"cat":"weapon","applies":"139 ranged weapons","editorId":"mod_Legendary_Weapon4_Guns_Electricians"},{"id":"mod-legendary-weapon-4-encirclers","code":"00V","name":"Encircler's","desc":"+10% Damage For Each Combat Target Around You (up to +50%)","star":4,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon4_Encirclers"},{"id":"mod-legendary-weapon-4-melee-fencers","code":"00T","name":"Fencer's","desc":"+12.5% Melee Damage. Additional +12.5% for Each Nearby Teammate (up to +50% on Full Team)","star":4,"cat":"weapon","applies":"106 melee weapons","editorId":"mod_Legendary_Weapon4_Melee_Fencers"},{"id":"mod-legendary-weapon-4-fracturers","code":"00L","name":"Fracturer's","desc":"When Crippling Limbs, They Explode and Deal up to 50 Explosion Damage to Nearby Targets","star":4,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon4_Fracturers"},{"id":"mod-legendary-weapon-4-icemens","code":"00N","name":"Icemen's","desc":"+20% Cryo Damage","star":4,"cat":"weapon","applies":"106 melee weapons","editorId":"mod_Legendary_Weapon4_Icemens"},{"id":"mod-legendary-weapon-4-guns-pin-pointers","code":"04b","name":"Pin-Pointer's","desc":"Damage to Weak Point +20%","star":4,"cat":"weapon","applies":"139 ranged weapons","editorId":"mod_Legendary_Weapon4_Guns_PinPointers"},{"id":"mod-legendary-weapon-4-polished","code":"00B","name":"Polished","desc":"Damage Increases up to +60 as Weapon Durability Increases Above 100%","star":4,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon4_Polished"},{"id":"mod-legendary-weapon-4-melee-pounders","code":"00R","name":"Pounder's","desc":"+10% Damage per Onslaught stack, +10 max stacks","star":4,"cat":"weapon","applies":"106 melee weapons","editorId":"mod_Legendary_Weapon4_Melee_Pounders"},{"id":"mod-legendary-weapon-4-pyromaniac","code":"00H","name":"Pyromaniac's","desc":"+50% Damage to Burning Targets","star":4,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon4_Pyromaniac"},{"id":"hto-mod-legendary-weapon-4-satiated","code":"05K","name":"Satiated","desc":"Kills Restore Hunger and Thirst","star":4,"cat":"weapon","applies":"237 weapons","editorId":"HTO_mod_Legendary_Weapon4_Satiated"},{"id":"sdow-mod-legendary-weapon-4-severing","code":"G1D","name":"Severing","desc":"+50% Damage to Bleeding Targets","star":4,"cat":"weapon","applies":"237 weapons","editorId":"SDOW_mod_Legendary_Weapon4_Severing"},{"id":"mod-legendary-weapon-4-guns-stabilizers","code":"049","name":"Stabilizer's","desc":"Improves Weapon Cone of Fire, Recoil, and Stability by 40%","star":4,"cat":"weapon","applies":"139 ranged weapons","editorId":"mod_Legendary_Weapon4_Guns_Stabilizers"},{"id":"hto-mod-legendary-weapon-4-tarnished","code":"05M","name":"Tarnished","desc":"Damage Increases up to +120 as Weapon Durability Decreases","star":4,"cat":"weapon","applies":"237 weapons","editorId":"HTO_mod_Legendary_Weapon4_Tarnished"},{"id":"ra-mod-legendary-weapon-4-thrill-seeker","code":"04U","name":"Thrill-Seeker's","desc":"+3% Reload Speed & Melee Attack Speed Per Kill While on Kill Streak","star":4,"cat":"weapon","applies":"245 weapons","editorId":"RA_mod_Legendary_Weapon4_ThrillSeeker"},{"id":"mod-legendary-weapon-4-vipers","code":"00D","name":"Viper's","desc":"+50% Damage to Poisoned Targets","star":4,"cat":"weapon","applies":"245 weapons","editorId":"mod_Legendary_Weapon4_Vipers"},{"id":"mod-legendary-armor-4-battle-loaders","code":"13L","name":"Battle-Loader's","desc":"15% Chance to Instantly Reload When Bashing Enemies (up to 75% Chance on Full Stack)","star":4,"cat":"armor","applies":"103 armor pieces","editorId":"mod_Legendary_Armor4_BattleLoaders"},{"id":"mod-legendary-armor-4-bruiser","code":"13B","name":"Bruiser's","desc":"Melee Weapons Deal +5% Bonus Damage (up to +25% on Full Stack)","star":4,"cat":"armor","applies":"103 armor pieces","editorId":"mod_Legendary_Armor4_Bruiser"},{"id":"hto-mod-legendary-armor-4-haulers","code":"05y","name":"Hauler's","desc":"Increases Carry Capacity by 30.","star":4,"cat":"armor","applies":"103 armor pieces","editorId":"HTO_mod_Legendary_Armor4_Haulers"},{"id":"mod-legendary-armor-4-limit-break","code":"13H","name":"Limit-Breaking","desc":"Each Worn Armor Piece Reduces the Cost of Critical Hits by -10% (up to -50% on Full Stack)","star":4,"cat":"armor","applies":"103 armor pieces","editorId":"mod_Legendary_Armor4_LimitBreak"},{"id":"mod-legendary-armor-4-miasma","code":"13J","name":"Miasma's","desc":"Poison Damage per Second to Nearby Targets +10","star":4,"cat":"armor","applies":"103 armor pieces","editorId":"mod_Legendary_Armor4_Miasma"},{"id":"hto-mod-legendary-armor-4-raging","code":"05A","name":"Raging","desc":"Gain 5% Damage for 10 Seconds When Hit (Up to +25% on Full Stack)","star":4,"cat":"armor","applies":"103 armor pieces","editorId":"HTO_mod_Legendary_Armor4_Raging"},{"id":"mod-legendary-armor-4-ranger","code":"13z","name":"Ranger's","desc":"Ranged Weapons Deal +5% Bonus Damage (up to +25% on Full Stack)","star":4,"cat":"armor","applies":"103 armor pieces","editorId":"mod_Legendary_Armor4_Ranger"},{"id":"mod-legendary-armor-4-runner","code":"13D","name":"Runner's","desc":"Sprinting Action Point Cost Reduced by -20% (up to -100% on Full Stack)","star":4,"cat":"armor","applies":"103 armor pieces","editorId":"mod_Legendary_Armor4_Runner"},{"id":"mod-legendary-armor-4-sawbones","code":"13x","name":"Sawbones","desc":"Health Regenerates Slowly (+1 Health per second) (up to +5 Health per second on Full Stack)","star":4,"cat":"armor","applies":"103 armor pieces","editorId":"mod_Legendary_Armor4_Sawbones"},{"id":"mod-legendary-armor-4-tanky","code":"13F","name":"Tanky's","desc":"+200 Damage Resist for 10s When Standing Still (20s Cooldown) (up to +1000 on Full Stack)","star":4,"cat":"armor","applies":"103 armor pieces","editorId":"mod_Legendary_Armor4_Tanky"},{"id":"hto-mod-legendary-armor-4-vector","code":"05C","name":"Vector","desc":"Gain 10% Bonus V.A.T.S. Accuracy Against Distant Targets","star":4,"cat":"armor","applies":"103 armor pieces","editorId":"HTO_mod_Legendary_Armor4_Vector"},{"id":"mod-legendary-power-armor-4-aegis","code":"1aR","name":"Aegis","desc":"Fortifies Physical & Energy Resists by +50 and Poison, Cryo & Fire Resists by +20 for Wearer & Teammates Within a 50ft Radius","star":4,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor4_Aegis"},{"id":"mod-legendary-power-armor-4-battle-loaders","code":"1az","name":"Battle-Loader's","desc":"15% Chance to Instantly Reload When Bashing Enemies (up to 75% Chance on Full Stack)","star":4,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor4_BattleLoaders"},{"id":"mod-legendary-power-armor-4-bruiser","code":"1aH","name":"Bruiser's","desc":"Melee Weapons Deal +5% Bonus Damage (up to +25% on Full Stack)","star":4,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor4_Bruiser"},{"id":"mod-legendary-power-armor-4-choo-choo","code":"1av","name":"Choo-Choo's","desc":"Enemies Hit by Pain Train Bleed for 0 Damage over 5 Seconds","star":4,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor4_ChooChoo"},{"id":"hto-mod-legendary-power-armor-4-haulers","code":"05E","name":"Hauler's","desc":"Increases Carry Capacity by 30.","star":4,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"HTO_mod_Legendary_PowerArmor4_Haulers"},{"id":"mod-legendary-power-armor-4-limit-break","code":"1aF","name":"Limit-Breaking","desc":"Each Worn Armor Piece Reduces the Cost of Critical Hits by -10% (up to -50% on Full Stack)","star":4,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor4_LimitBreak"},{"id":"mod-legendary-power-armor-4-miasma","code":"1aL","name":"Miasma's","desc":"Poison Damage per Second to Nearby Targets +10","star":4,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor4_Miasma"},{"id":"mod-legendary-power-armor-4-propelling","code":"1ap","name":"Propelling","desc":"Movement & Sprint Speed Increased by +5% (up to +25% on Full Stack)","star":4,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor4_Propelling"},{"id":"mod-legendary-power-armor-4-radioactive-powered","code":"1ar","name":"Radioactive-Powered","desc":"Gain +2 Action Point Regen at the Cost of RADS (up to +10 Action Point Regen on Full Stack)","star":4,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor4_RadioactivePowered"},{"id":"hto-mod-legendary-power-armor-4-raging","code":"05G","name":"Raging","desc":"Gain 5% Damage for 10 Seconds When Hit (Up to +25% on Full Stack)","star":4,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"HTO_mod_Legendary_PowerArmor4_Raging"},{"id":"mod-legendary-power-armor-4-ranger","code":"1aN","name":"Ranger's","desc":"Ranged Weapons Deal +5% Bonus Damage (up to +25% on Full Stack)","star":4,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor4_Ranger"},{"id":"mod-legendary-power-armor-4-reflective","code":"1at","name":"Reflective","desc":"Return 10% of Damage Received from an Enemy Target Back Towards Them (up to 50% on Full Stack)","star":4,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor4_Reflective"},{"id":"mod-legendary-power-armor-4-rejuvenators","code":"1aP","name":"Rejuvenator's","desc":"Gain Health and Action Point Regeneration as You Fill Your Hunger and Thirst Meters.","star":4,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor4_Rejuvenators"},{"id":"mod-legendary-power-armor-4-runner","code":"1aD","name":"Runner's","desc":"Sprinting Action Point Cost Reduced by -20% (up to -100% on Full Stack)","star":4,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor4_Runner"},{"id":"mod-legendary-power-armor-4-sawbones","code":"1aB","name":"Sawbones","desc":"Health Regenerates Slowly (+1 Health per second) (up to +5 Health per second on Full Stack)","star":4,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor4_Sawbones"},{"id":"mod-legendary-power-armor-4-scanners","code":"1ax","name":"Scanner's","desc":"Action Point Cost of V.A.T.S. Attacks Reduced by -5% (up to -25% on Full Stack)","star":4,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor4_Scanners"},{"id":"mod-legendary-power-armor-4-stalwarts","code":"1aT","name":"Stalwart's","desc":"Power Armor Breaks 5% Slower For Owner & All Teammates Within A 50ft Radius (up to 25% Slower on Full Stack)","star":4,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor4_Stalwarts"},{"id":"mod-legendary-power-armor-4-tanky","code":"1aJ","name":"Tanky's","desc":"+200 Damage Resist for 10s When Standing Still (20s Cooldown) (up to +1000 on Full Stack)","star":4,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"mod_Legendary_PowerArmor4_Tanky"},{"id":"hto-mod-legendary-power-armor-4-vector","code":"05I","name":"Vector","desc":"Gain 10% Bonus V.A.T.S. Accuracy Against Distant Targets","star":4,"cat":"power-armor","applies":"5 power-armor pieces","editorId":"HTO_mod_Legendary_PowerArmor4_Vector"}]};
+const STORE_KEY = "fo76map.mods.v1";
+const CAT_LABEL = { weapon: "Weapons", armor: "Armor", "power-armor": "Power armor" };
+const GROUPS = [1,2,3,4].flatMap(star => ["weapon","armor","power-armor"].map(cat => ({star, cat, id: star+"-"+cat})));
+
+const $ = (s, r=document) => r.querySelector(s);
+const toast = (t) => { const el=$("#toast"); el.textContent=t; el.style.display="block"; clearTimeout(toast._t); toast._t=setTimeout(()=>el.style.display="none", 2200); };
+
+function loadStore() {
+  try { const j = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); if (j && Array.isArray(j.learned)) return new Set(j.learned); } catch(e) {}
+  return new Set();
+}
+function saveStore() {
+  localStorage.setItem(STORE_KEY, JSON.stringify({ v:1, learned: [...learned] }));
+}
+let learned = loadStore();
+const byCode = Object.fromEntries(DATA.mods.map(m => [m.code, m]));
+const byId = Object.fromEntries(DATA.mods.map(m => [m.id, m]));
+
+function norm(s) { return String(s||"").toLowerCase().replace(/v\.a\.t\.s\./g,"vats").replace(/[^a-z0-9]+/g,""); }
+function fuzzy(hay, q) {
+  hay = norm(hay); q = norm(q); if (!q) return true;
+  if (hay.includes(q)) return true;
+  return true;
+}
+function matches(m, qraw) {
+  if (!qraw.trim()) return true;
+  const tokens = qraw.toLowerCase().split(/\s+/).filter(Boolean).map(norm).filter(Boolean);
+  const hay = norm(m.name + " " + m.desc + " " + m.applies + " " + CAT_LABEL[m.cat] + " " + m.star + "star");
+  return tokens.every(t => hay.includes(t) || (t.length>=6 && subseq(hay, t)));
+}
+function subseq(hay, q) {
+  let i=0; for (const c of hay) { if (c===q[i]) i++; if (i>=q.length) return true; } return false;
+}
+
+const state = { q:"", cat:"", star:"", hideLearned:false, onlyMissing:false };
+
+function exportObj() {
+  return { v:1, learned: [...learned], count: learned.size, total: DATA.mods.length };
+}
+
+function render() {
+  const list = $("#list");
+  const frag = document.createDocumentFragment();
+  let visLearned=0, visTotal=0, allLearned=0;
+  const openKeep = new Set([...list.querySelectorAll(".group:not(.collapsed)")].map(g=>g.dataset.gid));
+  const firstFilter = state.q || state.onlyMissing || state.hideLearned || state.cat || state.star;
+
+  for (const g of GROUPS) {
+    let items = DATA.mods.filter(m => m.star===g.star && m.cat===g.cat);
+    const gLearned = items.filter(m => learned.has(m.code)).length;
+    const gTotal = items.length;
+    allLearned += gLearned;
+    items = items.filter(m => {
+      if (state.cat && m.cat!==state.cat) return false;
+      if (state.star && String(m.star)!==state.star) return false;
+      const isL = learned.has(m.code);
+      if (state.hideLearned && isL) return false;
+      if (state.onlyMissing && isL) return false;
+      return matches(m, state.q);
+    });
+    if (!items.length && (state.q || state.cat || state.star || state.onlyMissing || state.hideLearned)) continue;
+    visTotal += items.length;
+    visLearned += items.filter(m => learned.has(m.code)).length;
+
+    const wrap = document.createElement("section");
+    wrap.className = "group";
+    wrap.dataset.gid = g.id;
+    const collapsed = firstFilter ? false : (openKeep.size ? !openKeep.has(g.id) : true);
+    if (collapsed) wrap.classList.add("collapsed");
+    const missing = items.filter(m => !learned.has(m.code)).length;
+    const hd = document.createElement("button");
+    hd.type="button"; hd.className="group-hd";
+    hd.innerHTML = `<span class="chev">${collapsed?"▶":"▼"}</span><span>${g.star}★ ${CAT_LABEL[g.cat]}</span>`+
+      `<span class="badge ${gLearned<gTotal?"incomplete":""}" data-badge="${g.id}">${gLearned} / ${gTotal}${missing&&(state.q||state.onlyMissing)?` · ${missing} missing`:""}</span>`;
+    hd.addEventListener("click", () => {
+      wrap.classList.toggle("collapsed");
+      const col = wrap.classList.contains("collapsed");
+      hd.querySelector(".chev").textContent = col ? "▶" : "▼";
+      const modsEl = wrap.querySelector(".mods");
+      const actEl = wrap.querySelector(".group-actions");
+      if (modsEl) modsEl.classList.toggle("hidden", col);
+      if (actEl) actEl.classList.toggle("hidden", col);
+    });
+    wrap.appendChild(hd);
+
+    const acts = document.createElement("div");
+    acts.className = "group-actions" + (collapsed?" hidden":"");
+    acts.innerHTML = `<button type="button" class="btn" data-all="${g.id}">Check all in this group</button>`+
+                     `<button type="button" class="btn" data-none="${g.id}">Clear this group</button>`;
+    acts.querySelector("[data-all]").addEventListener("click", ev => { ev.stopPropagation(); items.forEach(m => learned.add(m.code)); saveStore(); render(); });
+    acts.querySelector("[data-none]").addEventListener("click", ev => { ev.stopPropagation(); items.forEach(m => learned.delete(m.code)); saveStore(); render(); });
+    wrap.appendChild(acts);
+
+    const box = document.createElement("div");
+    box.className = "mods" + (collapsed?" hidden":"");
+    box.id = "mods-"+g.id;
+    const ordered = items.slice().sort((a,b) => {
+      const al=learned.has(a.code), bl=learned.has(b.code);
+      if (al!==bl) return al?1:-1;
+      return a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+    });
+    for (const m of ordered) {
+      const isL = learned.has(m.code);
+      const row = document.createElement("label");
+      row.className = "mod " + (isL?"learned":"missing");
+      row.dataset.code = m.code;
+      row.innerHTML = `<input type="checkbox" ${isL?"checked":""} data-code="${m.code}">`+
+        `<span><span class="name">${esc(m.name)}</span>`+
+        `<div class="desc">${esc(m.desc)}</div>`+
+        `<div class="meta">${esc(m.applies)}</div></span>`;
+      row.querySelector("input").addEventListener("click", ev => ev.stopPropagation());
+      row.querySelector("input").addEventListener("change", ev => {
+        if (ev.target.checked) learned.add(m.code); else learned.delete(m.code);
+        saveStore(); updateRow(row, ev.target.checked); updateCounts(); updateScrap();
+      });
+      box.appendChild(row);
+    }
+    wrap.appendChild(box);
+    frag.appendChild(wrap);
+  }
+  list.innerHTML = "";
+  list.appendChild(frag);
+  if (!list.children.length) {
+    const p=document.createElement("p"); p.className="sub"; p.textContent="No mods match that search or filter."; list.appendChild(p);
+  }
+  $("#overall").textContent = `${allLearned} / ${DATA.mods.length} learned` + (visTotal!==DATA.mods.length ? ` · showing ${visTotal}` : "");
+  window.FO76MODS = { DATA, learned, state, render, exportObj, importLearned };
+}
+
+function updateRow(row, isL) {
+  row.classList.toggle("learned", isL); row.classList.toggle("missing", !isL);
+  if ((state.hideLearned || state.onlyMissing) && isL) row.classList.add("hidden");
+}
+function updateCounts() {
+  const allLearned = DATA.mods.filter(m => learned.has(m.code)).length;
+  const vis = [...document.querySelectorAll(".mod")].filter(r => !r.classList.contains("hidden"));
+  $("#overall").textContent = `${allLearned} / ${DATA.mods.length} learned` + (vis.length!==DATA.mods.length ? ` · showing ${vis.length}` : "");
+  for (const g of GROUPS) {
+    const items = DATA.mods.filter(m => m.star===g.star && m.cat===g.cat);
+    const n = items.filter(m => learned.has(m.code)).length;
+    const b = document.querySelector(`[data-badge="${g.id}"]`);
+    if (b) { b.textContent = `${n} / ${items.length}`; b.classList.toggle("incomplete", n<items.length); }
+  }
+}
+
+function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+
+function scoreName(m, token) {
+  const n = norm(m.name), t = norm(token);
+  if (!t) return 0;
+  if (n===t) return 100;
+  if (n.startsWith(t)) return 80;
+  if (n.includes(t)) return 60;
+  if (subseq(n,t)) return 30;
+  if (norm(m.desc).includes(t)) return 20;
+  return 0;
+}
+function updateScrap() {
+  const raw = $("#scrap").value.trim();
+  const out = $("#scrapResult");
+  if (!raw) { out.innerHTML=""; return; }
+  const tokens = raw.split(/[,+/|]+|\s{2,}|\s(?=[A-Z])/).join(" ").split(/\s+/).filter(Boolean);
+  // Prefer splitting on spaces but try multi-word names: greedy match against known names
+  const used = new Set();
+  const picks = [];
+  const words = raw.split(/[,+/|]+/).map(s=>s.trim()).filter(Boolean);
+  const chunks = words.length>1 ? words : [raw];
+  // try the whole string first as multiple known names via leftover matching
+  let rest = norm(raw);
+  const named = DATA.mods.slice().sort((a,b)=>norm(b.name).length-norm(a.name).length);
+  for (const m of named) {
+    const n=norm(m.name);
+    if (n.length>=3 && rest.includes(n) && !used.has(m.code)) {
+      // only one per unique name+cat preference: collect all cats that match, user can see them
+      picks.push(m); used.add(m.code); rest = rest.replace(n,"");
+    }
+  }
+  if (!picks.length) {
+    for (const tok of raw.split(/\s+/).filter(Boolean)) {
+      let best=null, sc=0;
+      for (const m of DATA.mods) {
+        const s=scoreName(m,tok);
+        if (s>sc) { sc=s; best=m; }
+      }
+      if (best && sc>=30 && !used.has(best.code)) { picks.push(best); used.add(best.code); }
+    }
+  }
+  if (!picks.length) { out.innerHTML = `<span class="sub">No matching mods for “${esc(raw)}”.</span>`; return; }
+  const miss = picks.filter(m => !learned.has(m.code));
+  const verdict = miss.length
+    ? `<div class="verdict scrap" data-scrap="1">SCRAP IT — ${miss.length} unlearned (${miss.map(m=>m.name).join(", ")})</div>`
+    : `<div class="verdict keep" data-scrap="0">All ${picks.length} listed mods are already learned. Safe to keep or scrip.</div>`;
+  const chips = picks.map(m => {
+    const ok=learned.has(m.code);
+    return `<span class="chip ${ok?"ok":"miss"}">${ok?"✓":"○"} ${esc(m.name)} · ${m.star}★ ${esc(CAT_LABEL[m.cat])}${ok?"": " — missing"}</span>`;
+  }).join("");
+  out.innerHTML = verdict + `<div>${chips}</div>`;
+}
+
+$("#search").addEventListener("input", e => { state.q=e.target.value; render(); });
+$("#clearSearch").addEventListener("click", () => { state.q=""; $("#search").value=""; $("#search").focus(); render(); });
+$("#scrap").addEventListener("input", updateScrap);
+document.addEventListener("keydown", e => {
+  if (e.key==="/" && document.activeElement!==$("#search") && document.activeElement!==$("#scrap") && document.activeElement.tagName!=="TEXTAREA") {
+    e.preventDefault(); $("#search").focus(); $("#search").select();
+  }
+  if (e.key==="Escape") {
+    if ($("#search").value) { state.q=""; $("#search").value=""; render(); }
+    else if ($("#scrap").value) { $("#scrap").value=""; updateScrap(); }
+  }
+});
+document.getElementById("filters").addEventListener("click", e => {
+  const b=e.target.closest("button"); if(!b) return;
+  if (b.dataset.f==="cat") { state.cat=b.dataset.v; document.querySelectorAll("[data-f=cat]").forEach(x=>x.classList.toggle("on", x===b)); render(); }
+  if (b.dataset.f==="star") { state.star=b.dataset.v; document.querySelectorAll("[data-f=star]").forEach(x=>x.classList.toggle("on", x===b)); render(); }
+});
+$("#hideLearned").addEventListener("click", () => { state.hideLearned=!state.hideLearned; if(state.hideLearned) state.onlyMissing=false; $("#hideLearned").classList.toggle("on", state.hideLearned); $("#onlyMissing").classList.remove("on"); render(); });
+$("#onlyMissing").addEventListener("click", () => { state.onlyMissing=!state.onlyMissing; if(state.onlyMissing) state.hideLearned=false; $("#onlyMissing").classList.toggle("on", state.onlyMissing); $("#hideLearned").classList.remove("on"); render(); });
+
+function importLearned(arr, {save=true}={}) {
+  learned = new Set((arr||[]).map(String));
+  if (save) saveStore();
+  render(); updateScrap();
+}
+
+$("#exportBtn").addEventListener("click", () => {
+  $("#ioTitle").textContent="Export — copy this JSON to back up your progress";
+  $("#ioText").value=JSON.stringify(exportObj(), null, 2);
+  $("#ioApply").style.display="none";
+  $("#ioDlg").showModal();
+});
+$("#importBtn").addEventListener("click", () => {
+  $("#ioTitle").textContent="Import — paste a previously exported JSON";
+  $("#ioText").value="";
+  $("#ioApply").style.display="";
+  $("#ioDlg").showModal();
+});
+$("#ioCopy").addEventListener("click", () => { navigator.clipboard.writeText($("#ioText").value).then(()=>toast("Copied")); });
+$("#ioApply").addEventListener("click", () => {
+  try {
+    const j=JSON.parse($("#ioText").value);
+    const arr=j.learned || j;
+    if (!Array.isArray(arr)) throw new Error("expected {learned:[...]}");
+    importLearned(arr); $("#ioDlg").close(); toast("Imported "+learned.size+" learned mods");
+  } catch(err) { toast("Could not import: "+err.message); }
+});
+$("#shareBtn").addEventListener("click", () => {
+  const codes=[...learned].join(",");
+  const url=location.origin+location.pathname+"#l="+encodeURIComponent(codes);
+  history.replaceState(null,"","#l="+codes);
+  navigator.clipboard.writeText(url).then(()=>toast("Share link copied")).catch(()=>toast("Share hash updated — copy the address bar"));
+});
+
+(function bootHash(){
+  const p=new URLSearchParams(location.hash.slice(1).replace(/^l=/,"l="));
+  // accept #l=code,code or #learned=
+  let raw="";
+  if (location.hash.startsWith("#l=")) raw=decodeURIComponent(location.hash.slice(3));
+  else if (location.hash.startsWith("#learned=")) raw=decodeURIComponent(location.hash.slice(9));
+  if (raw) {
+    const arr=raw.split(",").filter(Boolean);
+    importLearned(arr, {save:true});
+    toast("Loaded "+arr.length+" mods from the link, saved on this device");
+  }
+})();
+
+render();
+document.body.dataset.modsLoaded="1";
+</script>
+</body>
+</html>

@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Fallout 76 Legendary Mod Tracker</title>
+<style>
+  :root { --bg:#14181a; --panel:#121816; --fg:#d8f5c8; --accent:#9be36b; --muted:#8aa489; --line:#3d5a3a;
+          --miss:#ffd27a; --miss-bg:rgba(255,210,122,.12); --ok:#6fbf7a; --card:#0c100e; --danger:#e07a5f; }
+  * { box-sizing: border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--fg);
+              font-family: "Share Tech Mono", ui-monospace, Menlo, Consolas, monospace; }
+  a { color:var(--accent); }
+  header.stick { position:sticky; top:0; z-index:20; background:rgba(18,24,22,.96);
+                 border-bottom:1px solid var(--line); padding:10px 14px 10px; backdrop-filter: blur(6px); }
+  .brand { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 16px; margin-bottom:8px; }
+  h1 { font-size:16px; margin:0; color:var(--accent); letter-spacing:.5px; }
+  nav { font-size:12px; } nav a { margin-right:10px; }
+  .sub { font-size:11px; color:var(--muted); margin:0 0 8px; max-width:70rem; }
+  .search-row { display:flex; gap:6px; align-items:center; }
+  #search, #scrap { flex:1; min-width:0; width:100%; padding:12px 12px; font:inherit; font-size:16px;
+                    background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:6px; }
+  #search:focus, #scrap:focus { outline:2px solid var(--accent); border-color:var(--accent); }
+  .icon-btn, .btn { background:var(--card); color:var(--fg); border:1px solid var(--line);
+                    border-radius:6px; font:inherit; font-size:13px; padding:10px 12px; cursor:pointer; min-height:44px; }
+  .icon-btn { min-width:44px; }
+  .btn.accent { background:#2c4a2a; color:var(--fg); }
+  .btn:hover, .icon-btn:hover { background:#24352a; }
+  .filters { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; align-items:center; }
+  .filters button { padding:8px 10px; min-height:36px; font-size:12px; }
+  .filters button.on { background:#2c4a2a; color:var(--fg); border-color:var(--accent); }
+  .progress { margin-left:auto; font-size:13px; color:var(--accent); white-space:nowrap; }
+  #scrapBox { margin-top:8px; }
+  #scrapBox label { display:block; font-size:11px; color:var(--muted); margin-bottom:4px; }
+  #scrapResult { margin-top:6px; font-size:13px; }
+  #scrapResult .verdict { display:inline-block; padding:8px 12px; border-radius:6px; font-weight:bold; margin-bottom:6px; }
+  #scrapResult .verdict.scrap { background:var(--miss-bg); color:var(--miss); border:1px solid var(--miss); }
+  #scrapResult .verdict.keep { background:rgba(111,191,122,.12); color:var(--ok); border:1px solid var(--ok); }
+  .chip { display:inline-flex; align-items:center; gap:4px; padding:4px 8px; border-radius:4px;
+          margin:0 6px 6px 0; font-size:12px; border:1px solid var(--line); }
+  .chip.miss { background:var(--miss-bg); border-color:var(--miss); color:var(--miss); }
+  .chip.ok { opacity:.75; }
+  main { padding:10px 14px 80px; max-width:70rem; margin:0 auto; }
+  .group { background:var(--panel); border:1px solid var(--line); border-radius:8px; margin:0 0 10px; }
+  .group-hd { display:flex; align-items:center; gap:8px; width:100%; text-align:left;
+              background:none; border:none; color:var(--fg); font:inherit; font-size:14px;
+              padding:12px; cursor:pointer; min-height:48px; }
+  .group-hd .chev { width:1.2em; color:var(--muted); }
+  .group-hd .badge { margin-left:auto; background:var(--card); border:1px solid var(--line);
+                     border-radius:12px; padding:3px 10px; font-size:12px; color:var(--muted); }
+  .group-hd .badge.incomplete { color:var(--miss); border-color:var(--miss); }
+  .group-actions { display:flex; gap:6px; padding:0 12px 8px; }
+  .group-actions button { font-size:11px; min-height:36px; padding:6px 10px; }
+  .mods { border-top:1px solid var(--line); }
+  .mod { display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border-bottom:1px solid #1c2a1c;
+         cursor:pointer; user-select:none; }
+  .mod:last-child { border-bottom:none; }
+  .mod.missing { background:var(--miss-bg); }
+  .mod.learned { opacity:.72; }
+  .mod input { width:22px; height:22px; margin:2px 0 0; accent-color:var(--accent); flex:none; cursor:pointer; }
+  .mod .name { font-size:15px; color:var(--fg); }
+  .mod.missing .name { color:var(--miss); }
+  .mod .desc { font-size:12px; color:var(--muted); margin-top:2px; line-height:1.35; }
+  .mod .meta { font-size:11px; color:var(--muted); margin-top:2px; }
+  .hidden { display:none !important; }
+  footer { font-size:10px; color:var(--muted); padding:16px 14px 24px; max-width:70rem; margin:0 auto; line-height:1.5; }
+  footer .wip { color:var(--accent); }
+  footer .disclaimer { opacity:.75; }
+  #toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#162019;
+           border:1px solid var(--line); padding:8px 14px; border-radius:6px; display:none; z-index:40; font-size:13px; }
+  dialog { background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:8px;
+           padding:16px; width:min(520px, 96vw); }
+  dialog textarea { width:100%; min-height:160px; background:var(--card); color:var(--fg);
+                    border:1px solid var(--line); font:inherit; font-size:12px; padding:8px; }
+  dialog menu { display:flex; gap:8px; justify-content:flex-end; margin:10px 0 0; padding:0; }
+  @media (max-width: 600px) {
+    .progress { margin-left:0; width:100%; }
+    header.stick { padding:8px 10px; }
+    main { padding:8px 10px 90px; }
+  }
+</style>
+</head>
+<body>
+<header class="stick">
+  <div class="brand">
+    <h1>FALLOUT 76 · LEARNED MODS</h1>
+    <nav><a href="index.html">Map</a><a href="mods.html">Mod tracker</a></nav>
+    <span class="progress" id="overall">0 / 0 learned</span>
+  </div>
+  <p class="sub">Legendary mods you learn by scrapping legendary weapons, armor and power armor (not regular receivers or barrels).
+    Tick the ones you have learned. Built for the scrap bench: search an item’s mods and you’ll see what’s still missing.</p>
+  <div class="search-row">
+    <input id="search" type="search" placeholder="Search a mod or item…  (press / )" autocomplete="off" spellcheck="false" autofocus>
+    <button type="button" class="icon-btn" id="clearSearch" title="Clear search" aria-label="Clear search">×</button>
+  </div>
+  <div id="scrapBox">
+    <label for="scrap">What’s on this item? Type its star mods (e.g. Bloodied Explosive Swift)</label>
+    <input id="scrap" type="text" placeholder="Bloodied Explosive Swift" autocomplete="off" spellcheck="false">
+    <div id="scrapResult"></div>
+  </div>
+  <div class="filters" id="filters">
+    <button type="button" data-f="cat" data-v="" class="btn on">All</button>
+    <button type="button" data-f="cat" data-v="weapon" class="btn">Weapons</button>
+    <button type="button" data-f="cat" data-v="armor" class="btn">Armor</button>
+    <button type="button" data-f="cat" data-v="power-armor" class="btn">Power armor</button>
+    <button type="button" data-f="star" data-v="" class="btn on">All ★</button>
+    <button type="button" data-f="star" data-v="1" class="btn">1★</button>
+    <button type="button" data-f="star" data-v="2" class="btn">2★</button>
+    <button type="button" data-f="star" data-v="3" class="btn">3★</button>
+    <button type="button" data-f="star" data-v="4" class="btn">4★</button>
+    <button type="button" id="hideLearned" class="btn">Hide learned</button>
+    <button type="button" id="onlyMissing" class="btn">Only missing</button>
+    <button type="button" class="btn" id="exportBtn">Export</button>
+    <button type="button" class="btn" id="importBtn">Import</button>
+    <button type="button" class="btn" id="shareBtn">Copy share link</button>
+  </div>
+</header>
+<main id="list"></main>
+<footer>
+  <p class="wip">⚠ Work in progress. Help expand it or send a correction:
+    <a href="https://github.com/hanks42/fo76map" target="_blank" rel="noopener">github.com/hanks42/fo76map</a> ·
+    <a href="https://github.com/hanks42/fo76map/issues" target="_blank" rel="noopener">Report an issue or send feedback</a></p>
+  <p>Legendary mod data: <a href="https://nukesdragons.com/fallout-76/db/mods" target="_blank" rel="noopener">Nukes &amp; Dragons — Fallout 76 Mods</a>.
+    Starting checklist (may be outdated): <a href="https://www.reddit.com/r/fo76/comments/1sp4t5i/just_incase_anyone_is_looking_for_a_mod_check/" target="_blank" rel="noopener">r/fo76 “Just incase anyone is looking for a mod check list”</a>.
+    See the notes at the bottom of the source in this page, or <a href="https://github.com/hanks42/fo76map/blob/main/AGENTS.md">AGENTS.md</a>, for what changed since that list.</p>
+  <p class="disclaimer">Fallout and Fallout 76 are trademarks or registered trademarks of Bethesda Softworks LLC, a ZeniMax Media company.
+    This is a fan-made project and is not affiliated with or endorsed by Bethesda Softworks.</p>
+</footer>
+<dialog id="ioDlg">
+  <form method="dialog">
+    <p id="ioTitle" style="margin:0 0 8px">Export / import</p>
+    <textarea id="ioText"></textarea>
+    <menu>
+      <button type="button" class="btn" id="ioCopy">Copy</button>
+      <button type="submit" class="btn" value="cancel">Close</button>
+      <button type="button" class="btn accent" id="ioApply">Import this list</button>
+    </menu>
+  </form>
+</dialog>
+<div id="toast"></div>
+<script>
+const DATA = __DATA__;
+const STORE_KEY = "fo76map.mods.v1";
+const CAT_LABEL = { weapon: "Weapons", armor: "Armor", "power-armor": "Power armor" };
+const GROUPS = [1,2,3,4].flatMap(star => ["weapon","armor","power-armor"].map(cat => ({star, cat, id: star+"-"+cat})));
+
+const $ = (s, r=document) => r.querySelector(s);
+const toast = (t) => { const el=$("#toast"); el.textContent=t; el.style.display="block"; clearTimeout(toast._t); toast._t=setTimeout(()=>el.style.display="none", 2200); };
+
+function loadStore() {
+  try { const j = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); if (j && Array.isArray(j.learned)) return new Set(j.learned); } catch(e) {}
+  return new Set();
+}
+function saveStore() {
+  localStorage.setItem(STORE_KEY, JSON.stringify({ v:1, learned: [...learned] }));
+}
+let learned = loadStore();
+const byCode = Object.fromEntries(DATA.mods.map(m => [m.code, m]));
+const byId = Object.fromEntries(DATA.mods.map(m => [m.id, m]));
+
+function norm(s) { return String(s||"").toLowerCase().replace(/v\.a\.t\.s\./g,"vats").replace(/[^a-z0-9]+/g,""); }
+function fuzzy(hay, q) {
+  hay = norm(hay); q = norm(q); if (!q) return true;
+  if (hay.includes(q)) return true;
+  return true;
+}
+function matches(m, qraw) {
+  if (!qraw.trim()) return true;
+  const tokens = qraw.toLowerCase().split(/\s+/).filter(Boolean).map(norm).filter(Boolean);
+  const hay = norm(m.name + " " + m.desc + " " + m.applies + " " + CAT_LABEL[m.cat] + " " + m.star + "star");
+  return tokens.every(t => hay.includes(t) || (t.length>=6 && subseq(hay, t)));
+}
+function subseq(hay, q) {
+  let i=0; for (const c of hay) { if (c===q[i]) i++; if (i>=q.length) return true; } return false;
+}
+
+const state = { q:"", cat:"", star:"", hideLearned:false, onlyMissing:false };
+
+function exportObj() {
+  return { v:1, learned: [...learned], count: learned.size, total: DATA.mods.length };
+}
+
+function render() {
+  const list = $("#list");
+  const frag = document.createDocumentFragment();
+  let visLearned=0, visTotal=0, allLearned=0;
+  const openKeep = new Set([...list.querySelectorAll(".group:not(.collapsed)")].map(g=>g.dataset.gid));
+  const firstFilter = state.q || state.onlyMissing || state.hideLearned || state.cat || state.star;
+
+  for (const g of GROUPS) {
+    let items = DATA.mods.filter(m => m.star===g.star && m.cat===g.cat);
+    const gLearned = items.filter(m => learned.has(m.code)).length;
+    const gTotal = items.length;
+    allLearned += gLearned;
+    items = items.filter(m => {
+      if (state.cat && m.cat!==state.cat) return false;
+      if (state.star && String(m.star)!==state.star) return false;
+      const isL = learned.has(m.code);
+      if (state.hideLearned && isL) return false;
+      if (state.onlyMissing && isL) return false;
+      return matches(m, state.q);
+    });
+    if (!items.length && (state.q || state.cat || state.star || state.onlyMissing || state.hideLearned)) continue;
+    visTotal += items.length;
+    visLearned += items.filter(m => learned.has(m.code)).length;
+
+    const wrap = document.createElement("section");
+    wrap.className = "group";
+    wrap.dataset.gid = g.id;
+    const collapsed = firstFilter ? false : (openKeep.size ? !openKeep.has(g.id) : true);
+    if (collapsed) wrap.classList.add("collapsed");
+    const missing = items.filter(m => !learned.has(m.code)).length;
+    const hd = document.createElement("button");
+    hd.type="button"; hd.className="group-hd";
+    hd.innerHTML = `<span class="chev">${collapsed?"▶":"▼"}</span><span>${g.star}★ ${CAT_LABEL[g.cat]}</span>`+
+      `<span class="badge ${gLearned<gTotal?"incomplete":""}" data-badge="${g.id}">${gLearned} / ${gTotal}${missing&&(state.q||state.onlyMissing)?` · ${missing} missing`:""}</span>`;
+    hd.addEventListener("click", () => {
+      wrap.classList.toggle("collapsed");
+      const col = wrap.classList.contains("collapsed");
+      hd.querySelector(".chev").textContent = col ? "▶" : "▼";
+      const modsEl = wrap.querySelector(".mods");
+      const actEl = wrap.querySelector(".group-actions");
+      if (modsEl) modsEl.classList.toggle("hidden", col);
+      if (actEl) actEl.classList.toggle("hidden", col);
+    });
+    wrap.appendChild(hd);
+
+    const acts = document.createElement("div");
+    acts.className = "group-actions" + (collapsed?" hidden":"");
+    acts.innerHTML = `<button type="button" class="btn" data-all="${g.id}">Check all in this group</button>`+
+                     `<button type="button" class="btn" data-none="${g.id}">Clear this group</button>`;
+    acts.querySelector("[data-all]").addEventListener("click", ev => { ev.stopPropagation(); items.forEach(m => learned.add(m.code)); saveStore(); render(); });
+    acts.querySelector("[data-none]").addEventListener("click", ev => { ev.stopPropagation(); items.forEach(m => learned.delete(m.code)); saveStore(); render(); });
+    wrap.appendChild(acts);
+
+    const box = document.createElement("div");
+    box.className = "mods" + (collapsed?" hidden":"");
+    box.id = "mods-"+g.id;
+    const ordered = items.slice().sort((a,b) => {
+      const al=learned.has(a.code), bl=learned.has(b.code);
+      if (al!==bl) return al?1:-1;
+      return a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+    });
+    for (const m of ordered) {
+      const isL = learned.has(m.code);
+      const row = document.createElement("label");
+      row.className = "mod " + (isL?"learned":"missing");
+      row.dataset.code = m.code;
+      row.innerHTML = `<input type="checkbox" ${isL?"checked":""} data-code="${m.code}">`+
+        `<span><span class="name">${esc(m.name)}</span>`+
+        `<div class="desc">${esc(m.desc)}</div>`+
+        `<div class="meta">${esc(m.applies)}</div></span>`;
+      row.querySelector("input").addEventListener("click", ev => ev.stopPropagation());
+      row.querySelector("input").addEventListener("change", ev => {
+        if (ev.target.checked) learned.add(m.code); else learned.delete(m.code);
+        saveStore(); updateRow(row, ev.target.checked); updateCounts(); updateScrap();
+      });
+      box.appendChild(row);
+    }
+    wrap.appendChild(box);
+    frag.appendChild(wrap);
+  }
+  list.innerHTML = "";
+  list.appendChild(frag);
+  if (!list.children.length) {
+    const p=document.createElement("p"); p.className="sub"; p.textContent="No mods match that search or filter."; list.appendChild(p);
+  }
+  $("#overall").textContent = `${allLearned} / ${DATA.mods.length} learned` + (visTotal!==DATA.mods.length ? ` · showing ${visTotal}` : "");
+  window.FO76MODS = { DATA, learned, state, render, exportObj, importLearned };
+}
+
+function updateRow(row, isL) {
+  row.classList.toggle("learned", isL); row.classList.toggle("missing", !isL);
+  if ((state.hideLearned || state.onlyMissing) && isL) row.classList.add("hidden");
+}
+function updateCounts() {
+  const allLearned = DATA.mods.filter(m => learned.has(m.code)).length;
+  const vis = [...document.querySelectorAll(".mod")].filter(r => !r.classList.contains("hidden"));
+  $("#overall").textContent = `${allLearned} / ${DATA.mods.length} learned` + (vis.length!==DATA.mods.length ? ` · showing ${vis.length}` : "");
+  for (const g of GROUPS) {
+    const items = DATA.mods.filter(m => m.star===g.star && m.cat===g.cat);
+    const n = items.filter(m => learned.has(m.code)).length;
+    const b = document.querySelector(`[data-badge="${g.id}"]`);
+    if (b) { b.textContent = `${n} / ${items.length}`; b.classList.toggle("incomplete", n<items.length); }
+  }
+}
+
+function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+
+function scoreName(m, token) {
+  const n = norm(m.name), t = norm(token);
+  if (!t) return 0;
+  if (n===t) return 100;
+  if (n.startsWith(t)) return 80;
+  if (n.includes(t)) return 60;
+  if (subseq(n,t)) return 30;
+  if (norm(m.desc).includes(t)) return 20;
+  return 0;
+}
+function updateScrap() {
+  const raw = $("#scrap").value.trim();
+  const out = $("#scrapResult");
+  if (!raw) { out.innerHTML=""; return; }
+  const tokens = raw.split(/[,+/|]+|\s{2,}|\s(?=[A-Z])/).join(" ").split(/\s+/).filter(Boolean);
+  // Prefer splitting on spaces but try multi-word names: greedy match against known names
+  const used = new Set();
+  const picks = [];
+  const words = raw.split(/[,+/|]+/).map(s=>s.trim()).filter(Boolean);
+  const chunks = words.length>1 ? words : [raw];
+  // try the whole string first as multiple known names via leftover matching
+  let rest = norm(raw);
+  const named = DATA.mods.slice().sort((a,b)=>norm(b.name).length-norm(a.name).length);
+  for (const m of named) {
+    const n=norm(m.name);
+    if (n.length>=3 && rest.includes(n) && !used.has(m.code)) {
+      // only one per unique name+cat preference: collect all cats that match, user can see them
+      picks.push(m); used.add(m.code); rest = rest.replace(n,"");
+    }
+  }
+  if (!picks.length) {
+    for (const tok of raw.split(/\s+/).filter(Boolean)) {
+      let best=null, sc=0;
+      for (const m of DATA.mods) {
+        const s=scoreName(m,tok);
+        if (s>sc) { sc=s; best=m; }
+      }
+      if (best && sc>=30 && !used.has(best.code)) { picks.push(best); used.add(best.code); }
+    }
+  }
+  if (!picks.length) { out.innerHTML = `<span class="sub">No matching mods for “${esc(raw)}”.</span>`; return; }
+  const miss = picks.filter(m => !learned.has(m.code));
+  const verdict = miss.length
+    ? `<div class="verdict scrap" data-scrap="1">SCRAP IT — ${miss.length} unlearned (${miss.map(m=>m.name).join(", ")})</div>`
+    : `<div class="verdict keep" data-scrap="0">All ${picks.length} listed mods are already learned. Safe to keep or scrip.</div>`;
+  const chips = picks.map(m => {
+    const ok=learned.has(m.code);
+    return `<span class="chip ${ok?"ok":"miss"}">${ok?"✓":"○"} ${esc(m.name)} · ${m.star}★ ${esc(CAT_LABEL[m.cat])}${ok?"": " — missing"}</span>`;
+  }).join("");
+  out.innerHTML = verdict + `<div>${chips}</div>`;
+}
+
+$("#search").addEventListener("input", e => { state.q=e.target.value; render(); });
+$("#clearSearch").addEventListener("click", () => { state.q=""; $("#search").value=""; $("#search").focus(); render(); });
+$("#scrap").addEventListener("input", updateScrap);
+document.addEventListener("keydown", e => {
+  if (e.key==="/" && document.activeElement!==$("#search") && document.activeElement!==$("#scrap") && document.activeElement.tagName!=="TEXTAREA") {
+    e.preventDefault(); $("#search").focus(); $("#search").select();
+  }
+  if (e.key==="Escape") {
+    if ($("#search").value) { state.q=""; $("#search").value=""; render(); }
+    else if ($("#scrap").value) { $("#scrap").value=""; updateScrap(); }
+  }
+});
+document.getElementById("filters").addEventListener("click", e => {
+  const b=e.target.closest("button"); if(!b) return;
+  if (b.dataset.f==="cat") { state.cat=b.dataset.v; document.querySelectorAll("[data-f=cat]").forEach(x=>x.classList.toggle("on", x===b)); render(); }
+  if (b.dataset.f==="star") { state.star=b.dataset.v; document.querySelectorAll("[data-f=star]").forEach(x=>x.classList.toggle("on", x===b)); render(); }
+});
+$("#hideLearned").addEventListener("click", () => { state.hideLearned=!state.hideLearned; if(state.hideLearned) state.onlyMissing=false; $("#hideLearned").classList.toggle("on", state.hideLearned); $("#onlyMissing").classList.remove("on"); render(); });
+$("#onlyMissing").addEventListener("click", () => { state.onlyMissing=!state.onlyMissing; if(state.onlyMissing) state.hideLearned=false; $("#onlyMissing").classList.toggle("on", state.onlyMissing); $("#hideLearned").classList.remove("on"); render(); });
+
+function importLearned(arr, {save=true}={}) {
+  learned = new Set((arr||[]).map(String));
+  if (save) saveStore();
+  render(); updateScrap();
+}
+
+$("#exportBtn").addEventListener("click", () => {
+  $("#ioTitle").textContent="Export — copy this JSON to back up your progress";
+  $("#ioText").value=JSON.stringify(exportObj(), null, 2);
+  $("#ioApply").style.display="none";
+  $("#ioDlg").showModal();
+});
+$("#importBtn").addEventListener("click", () => {
+  $("#ioTitle").textContent="Import — paste a previously exported JSON";
+  $("#ioText").value="";
+  $("#ioApply").style.display="";
+  $("#ioDlg").showModal();
+});
+$("#ioCopy").addEventListener("click", () => { navigator.clipboard.writeText($("#ioText").value).then(()=>toast("Copied")); });
+$("#ioApply").addEventListener("click", () => {
+  try {
+    const j=JSON.parse($("#ioText").value);
+    const arr=j.learned || j;
+    if (!Array.isArray(arr)) throw new Error("expected {learned:[...]}");
+    importLearned(arr); $("#ioDlg").close(); toast("Imported "+learned.size+" learned mods");
+  } catch(err) { toast("Could not import: "+err.message); }
+});
+$("#shareBtn").addEventListener("click", () => {
+  const codes=[...learned].join(",");
+  const url=location.origin+location.pathname+"#l="+encodeURIComponent(codes);
+  history.replaceState(null,"","#l="+codes);
+  navigator.clipboard.writeText(url).then(()=>toast("Share link copied")).catch(()=>toast("Share hash updated — copy the address bar"));
+});
+
+(function bootHash(){
+  const p=new URLSearchParams(location.hash.slice(1).replace(/^l=/,"l="));
+  // accept #l=code,code or #learned=
+  let raw="";
+  if (location.hash.startsWith("#l=")) raw=decodeURIComponent(location.hash.slice(3));
+  else if (location.hash.startsWith("#learned=")) raw=decodeURIComponent(location.hash.slice(9));
+  if (raw) {
+    const arr=raw.split(",").filter(Boolean);
+    importLearned(arr, {save:true});
+    toast("Loaded "+arr.length+" mods from the link, saved on this device");
+  }
+})();
+
+render();
+document.body.dataset.modsLoaded="1";
+</script>
+</body>
+</html>

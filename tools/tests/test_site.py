@@ -77,6 +77,7 @@ with sync_playwright() as p:
     check(pg.locator(a + 'a[href="https://github.com/hanks42/fo76map"]').count() == 1, "repo link present")
     check(pg.locator(a + 'a[href="https://github.com/hanks42/fo76map/issues"]').count() == 1, "issues link present")
     check("Bethesda Softworks" in pg.locator(a + ".disclaimer").inner_text(), "Bethesda disclaimer present")
+    check(pg.locator('a[href="mods.html"]').count()>=1, "map links to the mod tracker")
     b.close()
 check(not errs, f"no console/page/HTTP errors {errs}")
 print(f"\n{len(fails)} failed" if fails else "\nALL PASSED"); sys.exit(1 if fails else 0)
